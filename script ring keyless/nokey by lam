@@ -1,1080 +1,1666 @@
---==================================================
--- SUPER RING V8 - BLUE ICE ULTIMATE (REWORKED)
--- Unified LocalScript - Roblox Studio
---==================================================
+if getgenv().SuperRingV9_Cleanup then
+    pcall(getgenv().SuperRingV9_Cleanup)
+end
+
+getgenv().SuperRingV9 = {
+    Version = "9.0",
+    State = {
+        MasterEnabled = false,
+        Mode = "Both",
+        ActiveTheme = "GlacialIce",
+        PreviewActive = false,
+        PreviewEndTime = 0,
+        ActiveEditTab = "Local",
+        Profiles = {
+            Local = {
+                Visible = true,
+                Style = "Multi Orbit",
+                Radius = 14,
+                Height = 4,
+                Speed = 3.5,
+                Direction = 1,
+                RotationAxis = "Y",
+                RingCount = 3,
+                RingSpacing = 4,
+                Segments = 24,
+                Layers = {
+                    IceCore = true,
+                    SnowParticles = true,
+                    FrostTrail = true,
+                    AuraGlow = true
+                }
+            },
+            Global = {
+                Visible = true,
+                Style = "Triple Ring",
+                Radius = 50,
+                Height = 25,
+                Speed = 2.0,
+                Direction = -1,
+                RotationAxis = "Y",
+                RingCount = 3,
+                RingSpacing = 12,
+                AttractionForce = 1200,
+                MaxParts = 150
+            }
+        },
+        Privacy = {
+            SyncEnabled = false,
+            AllowedUsers = {},
+            HideFromOthers = false
+        },
+        Performance = {
+            AutoQuality = true,
+            TargetFPS = 40,
+            QualityLevel = "Ultra"
+        },
+        Diagnostics = {
+            FPS = 60,
+            Ping = 0,
+            TrackedParts = 0,
+            ActiveControlled = 0
+        }
+    },
+    Themes = {
+        GlacialIce = {
+            Primary = Color3.fromRGB(0, 229, 255),
+            Secondary = Color3.fromRGB(224, 247, 250),
+            Glow = Color3.fromRGB(128, 222, 234),
+            UiBg = Color3.fromRGB(10, 25, 38),
+            UiHeader = Color3.fromRGB(16, 42, 62)
+        },
+        DeepFrost = {
+            Primary = Color3.fromRGB(41, 121, 255),
+            Secondary = Color3.fromRGB(130, 177, 255),
+            Glow = Color3.fromRGB(68, 138, 255),
+            UiBg = Color3.fromRGB(11, 18, 36),
+            UiHeader = Color3.fromRGB(20, 34, 66)
+        },
+        BlizzardWhite = {
+            Primary = Color3.fromRGB(240, 248, 255),
+            Secondary = Color3.fromRGB(176, 224, 230),
+            Glow = Color3.fromRGB(255, 255, 255),
+            UiBg = Color3.fromRGB(22, 32, 42),
+            UiHeader = Color3.fromRGB(36, 52, 68)
+        },
+        AuroraIce = {
+            Primary = Color3.fromRGB(0, 255, 170),
+            Secondary = Color3.fromRGB(0, 212, 255),
+            Glow = Color3.fromRGB(100, 255, 218),
+            UiBg = Color3.fromRGB(10, 30, 32),
+            UiHeader = Color3.fromRGB(18, 50, 54)
+        }
+    },
+    SavedPresets = {
+        Tornado = {
+            Local = { Style = "Multi Orbit", Radius = 14, Height = 6, Speed = 4.5, Direction = 1, RotationAxis = "Y", RingCount = 3, RingSpacing = 3.5 },
+            Global = { Style = "Triple Ring", Radius = 55, Height = 30, Speed = 2.5, Direction = -1, RotationAxis = "Y", RingCount = 3, RingSpacing = 12 }
+        },
+        IceShield = {
+            Local = { Style = "Multi Orbit", Radius = 9, Height = 2, Speed = 2.0, Direction = 1, RotationAxis = "X", RingCount = 4, RingSpacing = 1.5 },
+            Global = { Style = "Single Ring", Radius = 25, Height = 10, Speed = 3.0, Direction = 1, RotationAxis = "Y", RingCount = 1, RingSpacing = 5 }
+        },
+        RoyalHalo = {
+            Local = { Style = "Double Ring", Radius = 12, Height = 8, Speed = 1.8, Direction = 1, RotationAxis = "Z", RingCount = 2, RingSpacing = 3 },
+            Global = { Style = "Vertical Ring", Radius = 40, Height = 20, Speed = 1.5, Direction = -1, RotationAxis = "X", RingCount = 2, RingSpacing = 10 }
+        }
+    },
+    Connections = {},
+    Modules = {}
+}
+
+local V9 = getgenv().SuperRingV9
+
+function V9.TrackConnection(conn)
+    table.insert(V9.Connections, conn)
+    return conn
+end
+
+function V9.SafetyShutdown()
+    V9.State.MasterEnabled = false
+    V9.State.PreviewActive = false
+    if V9.Modules.Visuals and V9.Modules.Visuals.ClearAll then
+        pcall(V9.Modules.Visuals.ClearAll)
+    end
+    if V9.Modules.Physics and V9.Modules.Physics.StopAll then
+        pcall(V9.Modules.Physics.StopAll)
+    end
+    if V9.Modules.UI and V9.Modules.UI.RefreshStatus then
+        pcall(V9.Modules.UI.RefreshStatus)
+    end
+end
+
+getgenv().SuperRingV9_Cleanup = function()
+    V9.SafetyShutdown()
+    for _, conn in ipairs(V9.Connections) do
+        if conn and conn.Connected then
+            pcall(function() conn:Disconnect() end)
+        end
+    end
+    table.clear(V9.Connections)
+    local pg = game:GetService("Players").LocalPlayer:FindFirstChild("PlayerGui")
+    if pg and pg:FindFirstChild("SuperRingV9_UI") then
+        pg.SuperRingV9_UI:Destroy()
+    end
+    local ws = game:GetService("Workspace")
+    if ws:FindFirstChild("SuperRingV9_VisualFolder") then
+        ws.SuperRingV9_VisualFolder:Destroy()
+    end
+end
+local V9 = getgenv().SuperRingV9
+assert(V9, "V9 Core missing")
+
+local OrbitSolver = {}
+
+local function getAxisRotation(axisName)
+    if axisName == "X" then
+        return CFrame.Angles(0, 0, math.pi * 0.5)
+    elseif axisName == "Z" then
+        return CFrame.Angles(math.pi * 0.5, 0, 0)
+    else
+        return CFrame.identity
+    end
+end
+
+function OrbitSolver.GetEffectiveRingCount(profile)
+    local style = profile.Style
+    if style == "Single Ring" then
+        return 1
+    elseif style == "Double Ring" then
+        return 2
+    elseif style == "Triple Ring" then
+        return 3
+    else
+        return math.max(1, math.floor(profile.RingCount or 1))
+    end
+end
+
+function OrbitSolver.CalculatePoint(centerPos, profile, ringIndex, angle, timeElapsed)
+    local style = profile.Style
+    local count = OrbitSolver.GetEffectiveRingCount(profile)
+    local spacing = profile.RingSpacing or 4
+    local baseRadius = profile.Radius or 15
+    local height = profile.Height or 4
+    local dir = profile.Direction or 1
+    local axisRot = getAxisRotation(profile.RotationAxis)
+
+    local ringRadius = baseRadius + ((ringIndex - 1) * spacing)
+    local verticalOffset = 0
+    local localPos
+    local ringOrientation = axisRot
+
+    if style == "Single Ring" or style == "Double Ring" or style == "Triple Ring" then
+        if height > 0 then
+            verticalOffset = math.sin(angle * 2 + ringIndex) * (height * 0.5)
+        end
+        localPos = Vector3.new(
+            math.cos(angle) * ringRadius,
+            verticalOffset,
+            math.sin(angle) * ringRadius
+        )
+    elseif style == "Horizontal Ring" then
+        local layerOffset = 0
+        if count > 1 then
+            layerOffset = (((ringIndex - 1) / (count - 1)) - 0.5) * height
+        end
+        localPos = Vector3.new(
+            math.cos(angle) * ringRadius,
+            layerOffset,
+            math.sin(angle) * ringRadius
+        )
+    elseif style == "Vertical Ring" then
+        local lateralOffset = 0
+        if count > 1 then
+            lateralOffset = (((ringIndex - 1) / (count - 1)) - 0.5) * spacing
+        end
+        localPos = Vector3.new(
+            lateralOffset,
+            math.sin(angle) * ringRadius,
+            math.cos(angle) * ringRadius
+        )
+    elseif style == "Multi Orbit" then
+        local ringDir = (ringIndex % 2 == 0) and -dir or dir
+        local effectiveAngle = angle * dir * ringDir
+        local tiltStep = math.pi / math.max(1, count)
+        local tiltAngle = tiltStep * (ringIndex - 1)
+        local spinAngle = (timeElapsed or 0) * 0.35 * ringDir
+
+        ringOrientation = axisRot
+            * CFrame.Angles(tiltAngle, spinAngle, tiltAngle * 0.5)
+
+        local waveY = (height > 0) and (math.sin(effectiveAngle * 2) * (height * 0.25)) or 0
+        localPos = Vector3.new(
+            math.cos(effectiveAngle) * ringRadius,
+            waveY,
+            math.sin(effectiveAngle) * ringRadius
+        )
+    else
+        localPos = Vector3.new(
+            math.cos(angle) * ringRadius,
+            0,
+            math.sin(angle) * ringRadius
+        )
+    end
+
+    local worldOffset = ringOrientation:VectorToWorldSpace(localPos)
+    return centerPos + worldOffset
+end
+
+function OrbitSolver.CalculateOrbitFrame(centerPos, profile, ringIndex, angle, timeElapsed)
+    local pos = OrbitSolver.CalculatePoint(centerPos, profile, ringIndex, angle, timeElapsed)
+    local nextPos = OrbitSolver.CalculatePoint(centerPos, profile, ringIndex, angle + 0.05 * (profile.Direction or 1), timeElapsed)
+    if (nextPos - pos).Magnitude > 0.001 then
+        return CFrame.lookAt(pos, nextPos)
+    end
+    return CFrame.new(pos)
+end
+
+V9.Modules.OrbitSolver = OrbitSolver
+local V9 = getgenv().SuperRingV9
+assert(V9 and V9.Modules.OrbitSolver, "V9 Core or OrbitSolver missing")
 
 local Players = game:GetService("Players")
-local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local LocalPlayer = Players.LocalPlayer
+
+local Visuals = {
+    Folder = nil,
+    NodePool = {},
+    ActiveCount = 0,
+    AccumulatedAngle = 0,
+    ElapsedTime = 0
+}
+
+local function ensureFolder()
+    if Visuals.Folder and Visuals.Folder.Parent then
+        return Visuals.Folder
+    end
+    local existing = Workspace:FindFirstChild("SuperRingV9_VisualFolder")
+    if existing then existing:Destroy() end
+
+    local folder = Instance.new("Folder")
+    folder.Name = "SuperRingV9_VisualFolder"
+    folder.Parent = Workspace
+    Visuals.Folder = folder
+    return folder
+end
+
+local function createNode(index)
+    local folder = ensureFolder()
+    local part = Instance.new("Part")
+    part.Name = "IceNode_" .. index
+    part.Anchored = true
+    part.CanCollide = false
+    part.CanQuery = false
+    part.CanTouch = false
+    part.CastShadow = false
+    part.Size = Vector3.new(0.45, 0.45, 1.35)
+    part.Material = Enum.Material.Neon
+    part.Parent = folder
+
+    local mesh = Instance.new("SpecialMesh")
+    mesh.MeshType = Enum.MeshType.Sphere
+    mesh.Parent = part
+
+    local att0 = Instance.new("Attachment")
+    att0.Name = "Att0"
+    att0.Position = Vector3.new(0, 0, -0.5)
+    att0.Parent = part
+
+    local att1 = Instance.new("Attachment")
+    att1.Name = "Att1"
+    att1.Position = Vector3.new(0, 0, 0.5)
+    att1.Parent = part
+
+    local trail = Instance.new("Trail")
+    trail.Name = "FrostTrail"
+    trail.Attachment0 = att0
+    trail.Attachment1 = att1
+    trail.Lifetime = 0.35
+    trail.MinLength = 0.1
+    trail.FaceCamera = true
+    trail.Parent = part
+
+    local particles = Instance.new("ParticleEmitter")
+    particles.Name = "SnowParticles"
+    particles.Texture = "rbxassetid://241594314"
+    particles.Rate = 12
+    particles.Lifetime = NumberRange.new(0.4, 0.8)
+    particles.Speed = NumberRange.new(0.5, 2)
+    particles.SpreadAngle = Vector2.new(180, 180)
+    particles.Size = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 0.25),
+        NumberSequenceKeypoint.new(1, 0)
+    })
+    particles.Transparency = NumberSequence.new({
+        NumberSequenceKeypoint.new(0, 0.2),
+        NumberSequenceKeypoint.new(1, 1)
+    })
+    particles.Parent = part
+
+    local light = Instance.new("PointLight")
+    light.Name = "AuraGlow"
+    light.Range = 7
+    light.Brightness = 1.2
+    light.Parent = part
+
+    return {
+        Part = part,
+        Trail = trail,
+        Particles = particles,
+        Light = light
+    }
+end
+
+local function getNode(index)
+    if not Visuals.NodePool[index] or not Visuals.NodePool[index].Part or not Visuals.NodePool[index].Part.Parent then
+        Visuals.NodePool[index] = createNode(index)
+    end
+    return Visuals.NodePool[index]
+end
+
+function Visuals.ClearAll()
+    for i = 1, #Visuals.NodePool do
+        local node = Visuals.NodePool[i]
+        if node and node.Part then
+            node.Part.Transparency = 1
+            node.Trail.Enabled = false
+            node.Particles.Enabled = false
+            node.Light.Enabled = false
+            node.Part.CFrame = CFrame.new(0, -50000, 0)
+        end
+    end
+    Visuals.ActiveCount = 0
+end
+
+function Visuals.TriggerPreview(duration)
+    V9.State.PreviewActive = true
+    V9.State.PreviewEndTime = tick() + (duration or 5)
+end
+
+local function applyNodeAppearance(node, theme, layers, isPreview, quality)
+    local part = node.Part
+    if isPreview then
+        part.Material = Enum.Material.ForceField
+        part.Color = theme.Secondary
+        part.Transparency = 0.35
+        node.Trail.Enabled = false
+        node.Particles.Enabled = false
+        node.Light.Enabled = false
+        return
+    end
+
+    part.Material = layers.IceCore and Enum.Material.Neon or Enum.Material.Glass
+    part.Color = theme.Primary
+    part.Transparency = layers.IceCore and 0.15 or 0.55
+
+    local colorSeq = ColorSequence.new(theme.Primary, theme.Secondary)
+    node.Trail.Color = colorSeq
+    node.Particles.Color = colorSeq
+    node.Light.Color = theme.Glow
+
+    if quality == "Low" then
+        node.Trail.Enabled = false
+        node.Particles.Enabled = false
+        node.Light.Enabled = false
+    elseif quality == "Medium" then
+        node.Trail.Enabled = layers.FrostTrail
+        node.Particles.Enabled = false
+        node.Light.Enabled = false
+    else
+        node.Trail.Enabled = layers.FrostTrail
+        node.Particles.Enabled = layers.SnowParticles
+        node.Light.Enabled = layers.AuraGlow
+    end
+end
+
+V9.TrackConnection(RunService.RenderStepped:Connect(function(dt)
+    local state = V9.State
+    if state.PreviewActive and tick() >= state.PreviewEndTime then
+        state.PreviewActive = false
+    end
+
+    local isPreview = state.PreviewActive
+    local mode = state.Mode
+    local localProf = state.Profiles.Local
+
+    local shouldRender = isPreview or (state.MasterEnabled and (mode == "Local" or mode == "Both") and localProf.Visible)
+    if not shouldRender then
+        if Visuals.ActiveCount > 0 then
+            Visuals.ClearAll()
+        end
+        return
+    end
+
+    local char = LocalPlayer.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not hrp then
+        if Visuals.ActiveCount > 0 then
+            Visuals.ClearAll()
+        end
+        return
+    end
+
+    local activeProf = isPreview and state.Profiles[state.ActiveEditTab] or localProf
+    local quality = state.Performance.QualityLevel
+    local theme = V9.Themes[state.ActiveTheme] or V9.Themes.GlacialIce
+    local layers = localProf.Layers
+
+    local ringCount = V9.Modules.OrbitSolver.GetEffectiveRingCount(activeProf)
+    local baseSegments = activeProf.Segments or 24
+    if quality == "Medium" then
+        baseSegments = math.max(12, math.floor(baseSegments * 0.65))
+    elseif quality == "Low" then
+        baseSegments = math.max(8, math.floor(baseSegments * 0.4))
+    end
+
+    Visuals.ElapsedTime = Visuals.ElapsedTime + dt
+    Visuals.AccumulatedAngle = Visuals.AccumulatedAngle + (dt * (activeProf.Speed or 2) * (activeProf.Direction or 1))
+
+    local centerPos = hrp.Position
+    local nodeIdx = 0
+    local twoPi = math.pi * 2
+
+    for r = 1, ringCount do
+        for s = 1, baseSegments do
+            nodeIdx = nodeIdx + 1
+            local node = getNode(nodeIdx)
+            local segOffset = (twoPi / baseSegments) * (s - 1)
+            local angle = Visuals.AccumulatedAngle + segOffset
+
+            local cf = V9.Modules.OrbitSolver.CalculateOrbitFrame(centerPos, activeProf, r, angle, Visuals.ElapsedTime)
+            node.Part.CFrame = cf
+            applyNodeAppearance(node, theme, layers, isPreview, quality)
+        end
+    end
+
+    if Visuals.ActiveCount > nodeIdx then
+        for i = nodeIdx + 1, Visuals.ActiveCount do
+            local oldNode = Visuals.NodePool[i]
+            if oldNode and oldNode.Part then
+                oldNode.Part.Transparency = 1
+                oldNode.Trail.Enabled = false
+                oldNode.Particles.Enabled = false
+                oldNode.Light.Enabled = false
+                oldNode.Part.CFrame = CFrame.new(0, -50000, 0)
+            end
+        end
+    end
+
+    Visuals.ActiveCount = nodeIdx
+end))
+
+V9.Modules.Visuals = Visuals
+local V9 = getgenv().SuperRingV9
+assert(V9 and V9.Modules.OrbitSolver, "V9 Core or OrbitSolver missing")
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local LocalPlayer = Players.LocalPlayer
+
+local Physics = {
+    TrackedParts = {},
+    PartLookup = {},
+    AccumulatedAngle = 0,
+    ElapsedTime = 0,
+    ZeroPhys = PhysicalProperties.new(0, 0, 0, 0, 0),
+    NetworkVelocity = Vector3.new(14.46262424, 14.46262424, 14.46262424)
+}
+
+local function isCharacterPart(part)
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if plr.Character and part:IsDescendantOf(plr.Character) then
+            return true
+        end
+    end
+    return false
+end
+
+local function isValidPart(part)
+    if not part or not part:IsA("BasePart") then return false end
+    if part.Anchored then return false end
+    if not part:IsDescendantOf(Workspace) then return false end
+    if part:IsDescendantOf(Workspace:FindFirstChild("SuperRingV9_VisualFolder") or Workspace.Terrain) then
+        if part.Parent and part.Parent.Name == "SuperRingV9_VisualFolder" then
+            return false
+        end
+    end
+    if isCharacterPart(part) then return false end
+    return true
+end
+
+function Physics.RegisterPart(part)
+    if Physics.PartLookup[part] then return end
+    if not isValidPart(part) then return end
+
+    Physics.PartLookup[part] = true
+    table.insert(Physics.TrackedParts, part)
+    V9.State.Diagnostics.TrackedParts = #Physics.TrackedParts
+end
+
+function Physics.UnregisterPart(part)
+    if not Physics.PartLookup[part] then return end
+    Physics.PartLookup[part] = nil
+    local idx = table.find(Physics.TrackedParts, part)
+    if idx then
+        table.remove(Physics.TrackedParts, idx)
+    end
+    V9.State.Diagnostics.TrackedParts = #Physics.TrackedParts
+end
+
+function Physics.StopAll()
+    V9.State.Diagnostics.ActiveControlled = 0
+    for i = #Physics.TrackedParts, 1, -1 do
+        local part = Physics.TrackedParts[i]
+        if part and part.Parent and not part.Anchored then
+            part.AssemblyLinearVelocity = Vector3.zero
+            part.AssemblyAngularVelocity = Vector3.zero
+        end
+    end
+end
+
+function Physics.ForceRescan()
+    table.clear(Physics.TrackedParts)
+    table.clear(Physics.PartLookup)
+    for _, desc in ipairs(Workspace:GetDescendants()) do
+        Physics.RegisterPart(desc)
+    end
+end
+
+Physics.ForceRescan()
+
+V9.TrackConnection(Workspace.DescendantAdded:Connect(function(desc)
+    Physics.RegisterPart(desc)
+end))
+
+V9.TrackConnection(Workspace.DescendantRemoving:Connect(function(desc)
+    Physics.UnregisterPart(desc)
+end))
+
+V9.TrackConnection(RunService.Heartbeat:Connect(function(dt)
+    local state = V9.State
+    local mode = state.Mode
+    local globalProf = state.Profiles.Global
+
+    if not state.MasterEnabled or (mode ~= "Global" and mode ~= "Both") or not globalProf.Visible then
+        if state.Diagnostics.ActiveControlled > 0 then
+            Physics.StopAll()
+        end
+        return
+    end
+
+    local char = LocalPlayer.Character
+    local hrp = char and char:FindFirstChild("HumanoidRootPart")
+    if not hrp then
+        Physics.StopAll()
+        return
+    end
+
+    pcall(function()
+        LocalPlayer.ReplicationFocus = Workspace
+        if sethiddenproperty then
+            sethiddenproperty(LocalPlayer, "SimulationRadius", math.huge)
+        end
+    end)
+
+    local quality = state.Performance.QualityLevel
+    local maxAllowed = globalProf.MaxParts or 150
+    if quality == "Medium" then
+        maxAllowed = math.max(30, math.floor(maxAllowed * 0.6))
+    elseif quality == "Low" then
+        maxAllowed = math.max(15, math.floor(maxAllowed * 0.35))
+    end
+
+    Physics.ElapsedTime = Physics.ElapsedTime + dt
+    Physics.AccumulatedAngle = Physics.AccumulatedAngle + (dt * (globalProf.Speed or 2) * (globalProf.Direction or -1))
+
+    local centerPos = hrp.Position
+    local searchRange = (globalProf.Radius or 50) + ((globalProf.RingCount or 1) * (globalProf.RingSpacing or 10)) + 40
+    local ringCount = V9.Modules.OrbitSolver.GetEffectiveRingCount(globalProf)
+    local force = globalProf.AttractionForce or 1200
+    local twoPi = math.pi * 2
+
+    local controlledCount = 0
+
+    for i = #Physics.TrackedParts, 1, -1 do
+        local part = Physics.TrackedParts[i]
+        if not part or not part.Parent or part.Anchored or not part:IsDescendantOf(Workspace) then
+            Physics.PartLookup[part] = nil
+            table.remove(Physics.TrackedParts, i)
+        elseif controlledCount < maxAllowed then
+            local offset = part.Position - centerPos
+            if offset.Magnitude <= searchRange then
+                controlledCount = controlledCount + 1
+
+                if part.CanCollide then
+                    part.CanCollide = false
+                end
+                if part.CustomPhysicalProperties ~= Physics.ZeroPhys then
+                    part.CustomPhysicalProperties = Physics.ZeroPhys
+                end
+
+                local ringIdx = ((controlledCount - 1) % ringCount) + 1
+                local slotRatio = (controlledCount / math.max(1, maxAllowed)) * twoPi
+                local angle = Physics.AccumulatedAngle + slotRatio
+
+                local targetPos = V9.Modules.OrbitSolver.CalculatePoint(
+                    centerPos,
+                    globalProf,
+                    ringIdx,
+                    angle,
+                    Physics.ElapsedTime
+                )
+
+                local diff = targetPos - part.Position
+                if diff.Magnitude > 0.05 then
+                    local speedScale = math.clamp(diff.Magnitude * 12, 25, force)
+                    part.Velocity = diff.Unit * speedScale
+                else
+                    part.Velocity = Physics.NetworkVelocity
+                end
+            end
+        end
+    end
+
+    state.Diagnostics.TrackedParts = #Physics.TrackedParts
+    state.Diagnostics.ActiveControlled = controlledCount
+end))
+
+V9.Modules.Physics = Physics
+local V9 = getgenv().SuperRingV9
+assert(V9 and V9.Modules.OrbitSolver, "V9 Core or OrbitSolver missing")
+
+local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local HttpService = game:GetService("HttpService")
+local TextChatService = game:GetService("TextChatService")
+local Stats = game:GetService("Stats")
+local LocalPlayer = Players.LocalPlayer
 
-local Player = Players.LocalPlayer
-local PlayerGui = Player:WaitForChild("PlayerGui")
-
---==================================================
--- CLEANUP OLD INSTANCES
---==================================================
-
-local CONFIG_ATTRIBUTE = "SuperRingV8_SessionConfig"
-local GUI_NAME = "SuperRingV8"
-local RING_FOLDER_NAME = "SuperRingV8_RingVisual"
-
-local oldGui = PlayerGui:FindFirstChild(GUI_NAME)
-if oldGui then
-	oldGui:Destroy()
-end
-
-local oldRing = workspace:FindFirstChild(RING_FOLDER_NAME)
-if oldRing then
-	oldRing:Destroy()
-end
-
---==================================================
--- THEME
---==================================================
-
-local Theme = {
-	Background = Color3.fromRGB(9, 17, 29),
-	Panel = Color3.fromRGB(16, 31, 48),
-	Card = Color3.fromRGB(23, 48, 70),
-	Accent = Color3.fromRGB(80, 200, 255),
-	AccentDark = Color3.fromRGB(34, 116, 170),
-	Text = Color3.fromRGB(240, 248, 255),
-	Muted = Color3.fromRGB(145, 177, 200),
-	Green = Color3.fromRGB(70, 220, 160),
-	Yellow = Color3.fromRGB(255, 205, 85),
-	Red = Color3.fromRGB(255, 90, 100),
+local System = {
+    SyncPrefix = "[SRV9_SYNC]:",
+    LastSyncBroadcast = 0,
+    SyncCooldown = 2.0,
+    FpsBuffer = {},
+    LastQualityCheck = 0
 }
 
---==================================================
--- CORE: STATE & SESSION CONFIG
---==================================================
+function System.DeepCopy(tbl)
+    if type(tbl) ~= "table" then return tbl end
+    local copy = {}
+    for k, v in pairs(tbl) do
+        copy[k] = System.DeepCopy(v)
+    end
+    return copy
+end
 
-local DefaultState = {
-	Radius = 50,
-	Height = 100,
-	Speed = 50,
-	RingEnabled = false,
-	EffectsEnabled = true,
-	HideUsername = true,
-	HideDisplayName = true,
-	HideUserId = true,
-	HideAvatar = false,
+function System.ApplyPresetData(data)
+    if type(data) ~= "table" then return false end
+    if data.ActiveTheme and V9.Themes[data.ActiveTheme] then
+        V9.State.ActiveTheme = data.ActiveTheme
+    end
+    if data.Mode and (data.Mode == "Local" or data.Mode == "Global" or data.Mode == "Both") then
+        V9.State.Mode = data.Mode
+    end
+    if type(data.Local) == "table" then
+        for k, v in pairs(data.Local) do
+            if k == "Layers" and type(v) == "table" then
+                for lk, lv in pairs(v) do
+                    V9.State.Profiles.Local.Layers[lk] = lv
+                end
+            elseif V9.State.Profiles.Local[k] ~= nil then
+                V9.State.Profiles.Local[k] = v
+            end
+        end
+    end
+    if type(data.Global) == "table" then
+        for k, v in pairs(data.Global) do
+            if V9.State.Profiles.Global[k] ~= nil then
+                V9.State.Profiles.Global[k] = v
+            end
+        end
+    end
+    if V9.Modules.UI and V9.Modules.UI.SyncControls then
+        pcall(V9.Modules.UI.SyncControls)
+    end
+    return true
+end
+
+function System.ExportPreset()
+    local payload = {
+        v = V9.Version,
+        ActiveTheme = V9.State.ActiveTheme,
+        Mode = V9.State.Mode,
+        Local = System.DeepCopy(V9.State.Profiles.Local),
+        Global = System.DeepCopy(V9.State.Profiles.Global)
+    }
+    local ok, json = pcall(function()
+        return HttpService:JSONEncode(payload)
+    end)
+    if not ok or not json then return "" end
+    local encoded = json:gsub(".", function(c)
+        return string.format("%02X", string.byte(c))
+    end)
+    return "SRV9#" .. encoded
+end
+
+function System.ImportPreset(code)
+    if type(code) ~= "string" then return false end
+    local hex = code:match("^SRV9#([0-9A-Fa-f]+)$")
+    if not hex or (#hex % 2 ~= 0) then return false end
+    local json = hex:gsub("..", function(cc)
+        return string.char(tonumber(cc, 16))
+    end)
+    local ok, decoded = pcall(function()
+        return HttpService:JSONDecode(json)
+    end)
+    if not ok or type(decoded) ~= "table" then return false end
+    return System.ApplyPresetData(decoded)
+end
+
+function System.IsUserAllowed(userId)
+    if userId == LocalPlayer.UserId then return false end
+    return V9.State.Privacy.AllowedUsers[userId] == true
+end
+
+function System.AddAllowedUser(nameOrId)
+    local num = tonumber(nameOrId)
+    if num then
+        V9.State.Privacy.AllowedUsers[num] = true
+        return true
+    end
+    if type(nameOrId) == "string" and #nameOrId > 0 then
+        local lower = nameOrId:lower()
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr.Name:lower() == lower or plr.DisplayName:lower() == lower then
+                V9.State.Privacy.AllowedUsers[plr.UserId] = true
+                return true
+            end
+        end
+        local ok, uid = pcall(function()
+            return Players:GetUserIdFromNameAsync(nameOrId)
+        end)
+        if ok and uid then
+            V9.State.Privacy.AllowedUsers[uid] = true
+            return true
+        end
+    end
+    return false
+end
+
+function System.RemoveAllowedUser(userId)
+    V9.State.Privacy.AllowedUsers[userId] = nil
+end
+
+function System.BroadcastSync()
+    if not V9.State.Privacy.SyncEnabled then return false end
+    if tick() - System.LastSyncBroadcast < System.SyncCooldown then return false end
+    System.LastSyncBroadcast = tick()
+
+    local syncData = {
+        ActiveTheme = V9.State.ActiveTheme,
+        Global = System.DeepCopy(V9.State.Profiles.Global)
+    }
+    local ok, json = pcall(function()
+        return HttpService:JSONEncode(syncData)
+    end)
+    if not ok then return false end
+
+    local packet = System.SyncPrefix .. json
+    if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
+        local channels = TextChatService:FindFirstChild("TextChannels")
+        local whisper = channels and channels:FindFirstChild("RBXSystem")
+        if whisper then
+            pcall(function() whisper:SendAsync(packet) end)
+        end
+    end
+    pcall(function()
+        LocalPlayer:SetAttribute("SRV9_SyncPayload", json)
+    end)
+    return true
+end
+
+local function bindPlayerSync(plr)
+    if plr == LocalPlayer then return end
+    V9.TrackConnection(plr:GetAttributeChangedSignal("SRV9_SyncPayload"):Connect(function()
+        if not V9.State.Privacy.SyncEnabled then return end
+        if not System.IsUserAllowed(plr.UserId) then return end
+        local raw = plr:GetAttribute("SRV9_SyncPayload")
+        if type(raw) == "string" and #raw > 0 then
+            local ok, decoded = pcall(function()
+                return HttpService:JSONDecode(raw)
+            end)
+            if ok and type(decoded) == "table" then
+                System.ApplyPresetData(decoded)
+            end
+        end
+    end))
+end
+
+for _, plr in ipairs(Players:GetPlayers()) do
+    bindPlayerSync(plr)
+end
+V9.TrackConnection(Players.PlayerAdded:Connect(bindPlayerSync))
+
+function System.ForceCleanup()
+    if V9.Modules.Visuals and V9.Modules.Visuals.ClearAll then
+        pcall(V9.Modules.Visuals.ClearAll)
+    end
+    if V9.Modules.Physics then
+        pcall(V9.Modules.Physics.StopAll)
+        pcall(V9.Modules.Physics.ForceRescan)
+    end
+    collectgarbage("collect")
+end
+
+V9.TrackConnection(RunService.RenderStepped:Connect(function(dt)
+    local instFps = (dt > 0) and (1 / dt) or 60
+    table.insert(System.FpsBuffer, instFps)
+    if #System.FpsBuffer > 30 then
+        table.remove(System.FpsBuffer, 1)
+    end
+
+    if tick() - System.LastQualityCheck >= 0.5 then
+        System.LastQualityCheck = tick()
+        local sum = 0
+        for _, v in ipairs(System.FpsBuffer) do
+            sum = sum + v
+        end
+        local avgFps = math.floor((sum / math.max(1, #System.FpsBuffer)) + 0.5)
+        V9.State.Diagnostics.FPS = avgFps
+
+        local pingVal = 0
+        pcall(function()
+            pingVal = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
+        end)
+        V9.State.Diagnostics.Ping = pingVal
+
+        if V9.State.Performance.AutoQuality then
+            local target = V9.State.Performance.TargetFPS or 40
+            if avgFps < (target - 12) then
+                V9.State.Performance.QualityLevel = "Low"
+            elseif avgFps < target then
+                V9.State.Performance.QualityLevel = "Medium"
+            else
+                V9.State.Performance.QualityLevel = "Ultra"
+            end
+        end
+    end
+end))
+
+V9.Modules.System = System
+local V9 = getgenv().SuperRingV9
+assert(V9 and V9.Modules.System, "V9 Core or System missing")
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local LocalPlayer = Players.LocalPlayer
+
+local oldGui = LocalPlayer:WaitForChild("PlayerGui"):FindFirstChild("SuperRingV9_UI")
+if oldGui then oldGui:Destroy() end
+
+local UI = {
+    Tabs = {},
+    Pages = {},
+    Updaters = {},
+    ActivePage = "Home"
 }
 
-local State = {
-	Radius = DefaultState.Radius,
-	Height = DefaultState.Height,
-	Speed = DefaultState.Speed,
-	RingEnabled = DefaultState.RingEnabled,
-	EffectsEnabled = DefaultState.EffectsEnabled,
-	CurrentTab = "Home",
-	Minimized = false,
-	CleanedUp = false,
-}
-
-local Privacy = {
-	HideUsername = DefaultState.HideUsername,
-	HideDisplayName = DefaultState.HideDisplayName,
-	HideUserId = DefaultState.HideUserId,
-	HideAvatar = DefaultState.HideAvatar,
-}
-
-local Diagnostics = {
-	FPS = 60,
-	FrameTimeMs = 16.6,
-	LastError = "None",
-	HealthStatus = "OK",
-	RingSegments = 0,
-}
-
-local function SaveSessionConfig()
-	local payload = {
-		Radius = State.Radius,
-		Height = State.Height,
-		Speed = State.Speed,
-		RingEnabled = State.RingEnabled,
-		EffectsEnabled = State.EffectsEnabled,
-		HideUsername = Privacy.HideUsername,
-		HideDisplayName = Privacy.HideDisplayName,
-		HideUserId = Privacy.HideUserId,
-		HideAvatar = Privacy.HideAvatar,
-	}
-
-	local ok, encoded = pcall(function()
-		return HttpService:JSONEncode(payload)
-	end)
-
-	if ok then
-		Player:SetAttribute(CONFIG_ATTRIBUTE, encoded)
-	else
-		Diagnostics.LastError = "Config encode failed"
-	end
+local function getTheme()
+    return V9.Themes[V9.State.ActiveTheme] or V9.Themes.GlacialIce
 end
 
-local function LoadSessionConfig()
-	local raw = Player:GetAttribute(CONFIG_ATTRIBUTE)
-	if type(raw) ~= "string" or raw == "" then
-		return
-	end
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "SuperRingV9_UI"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = LocalPlayer:WaitForChild("PlayerGui")
 
-	local ok, decoded = pcall(function()
-		return HttpService:JSONDecode(raw)
-	end)
+local MainFrame = Instance.new("Frame")
+MainFrame.Name = "MainFrame"
+MainFrame.Size = UDim2.new(0, 440, 0, 320)
+MainFrame.Position = UDim2.new(0.5, -220, 0.5, -160)
+MainFrame.BackgroundColor3 = getTheme().UiBg
+MainFrame.BackgroundTransparency = 0.08
+MainFrame.BorderSizePixel = 0
+MainFrame.Parent = ScreenGui
+Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 12)
 
-	if ok and type(decoded) == "table" then
-		State.Radius = tonumber(decoded.Radius) or DefaultState.Radius
-		State.Height = tonumber(decoded.Height) or DefaultState.Height
-		State.Speed = tonumber(decoded.Speed) or DefaultState.Speed
-		State.RingEnabled = decoded.RingEnabled == true
-		State.EffectsEnabled = decoded.EffectsEnabled ~= false
-		Privacy.HideUsername = decoded.HideUsername ~= false
-		Privacy.HideDisplayName = decoded.HideDisplayName ~= false
-		Privacy.HideUserId = decoded.HideUserId ~= false
-		Privacy.HideAvatar = decoded.HideAvatar == true
-	else
-		Diagnostics.LastError = "Config decode failed"
-	end
-end
+local MainStroke = Instance.new("UIStroke")
+MainStroke.Color = getTheme().Primary
+MainStroke.Thickness = 1.5
+MainStroke.Transparency = 0.35
+MainStroke.Parent = MainFrame
 
-LoadSessionConfig()
+local Header = Instance.new("Frame")
+Header.Name = "Header"
+Header.Size = UDim2.new(1, 0, 0, 38)
+Header.BackgroundColor3 = getTheme().UiHeader
+Header.BorderSizePixel = 0
+Header.Parent = MainFrame
+Instance.new("UICorner", Header).CornerRadius = UDim.new(0, 12)
 
---==================================================
--- STABILITY: CONNECTION MANAGER
---==================================================
+local HeaderFix = Instance.new("Frame")
+HeaderFix.Size = UDim2.new(1, 0, 0, 10)
+HeaderFix.Position = UDim2.new(0, 0, 1, -10)
+HeaderFix.BackgroundColor3 = getTheme().UiHeader
+HeaderFix.BorderSizePixel = 0
+HeaderFix.Parent = Header
 
-local Connections = {}
-local CameraConnection = nil
+local TitleLabel = Instance.new("TextLabel")
+TitleLabel.Size = UDim2.new(0, 210, 1, 0)
+TitleLabel.Position = UDim2.new(0, 12, 0, 0)
+TitleLabel.BackgroundTransparency = 1
+TitleLabel.Text = "SUPER RING V9  |  ICE"
+TitleLabel.TextColor3 = getTheme().Primary
+TitleLabel.Font = Enum.Font.GothamBold
+TitleLabel.TextSize = 14
+TitleLabel.TextXAlignment = Enum.TextXAlignment.Left
+TitleLabel.Parent = Header
 
-local function RegisterConnection(conn)
-	if conn then
-		table.insert(Connections, conn)
-	end
-	return conn
-end
+local SafetyBtn = Instance.new("TextButton")
+SafetyBtn.Name = "SafetyToggle"
+SafetyBtn.Size = UDim2.new(0, 86, 0, 24)
+SafetyBtn.Position = UDim2.new(1, -130, 0.5, -12)
+SafetyBtn.BackgroundColor3 = Color3.fromRGB(220, 38, 38)
+SafetyBtn.Text = "SAFETY STOP"
+SafetyBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+SafetyBtn.Font = Enum.Font.GothamBold
+SafetyBtn.TextSize = 10
+SafetyBtn.Parent = Header
+Instance.new("UICorner", SafetyBtn).CornerRadius = UDim.new(0, 6)
 
---==================================================
--- UI HELPERS
---==================================================
-
-local function Create(className, properties, parent)
-	local object = Instance.new(className)
-	for prop, value in pairs(properties) do
-		object[prop] = value
-	end
-	object.Parent = parent
-	return object
-end
-
-local function AddCorner(parent, radius)
-	return Create("UICorner", {
-		CornerRadius = UDim.new(0, radius),
-	}, parent)
-end
-
-local function AddStroke(parent, color, transparency)
-	return Create("UIStroke", {
-		Color = color,
-		Thickness = 1,
-		Transparency = transparency or 0.4,
-	}, parent)
-end
-
-local function AddLabel(parent, text, size, position, fontSize)
-	return Create("TextLabel", {
-		BackgroundTransparency = 1,
-		Size = size,
-		Position = position,
-		Text = text,
-		TextColor3 = Theme.Text,
-		TextSize = fontSize or 14,
-		Font = Enum.Font.GothamMedium,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Center,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-	}, parent)
-end
-
-local function AddButton(parent, text, size, position)
-	local button = Create("TextButton", {
-		Size = size,
-		Position = position,
-		BackgroundColor3 = Theme.Card,
-		Text = text,
-		TextColor3 = Theme.Text,
-		TextSize = 13,
-		Font = Enum.Font.GothamBold,
-		AutoButtonColor = false,
-		BorderSizePixel = 0,
-	}, parent)
-
-	AddCorner(button, 9)
-	return button
-end
-
-local function BindHoverEffect(button, getBaseColor)
-	RegisterConnection(button.MouseEnter:Connect(function()
-		if State.EffectsEnabled then
-			TweenService:Create(button, TweenInfo.new(0.15), {
-				BackgroundColor3 = Theme.AccentDark,
-			}):Play()
-		else
-			button.BackgroundColor3 = Theme.AccentDark
-		end
-	end))
-
-	RegisterConnection(button.MouseLeave:Connect(function()
-		local base = getBaseColor and getBaseColor() or Theme.Card
-		if State.EffectsEnabled then
-			TweenService:Create(button, TweenInfo.new(0.15), {
-				BackgroundColor3 = base,
-			}):Play()
-		else
-			button.BackgroundColor3 = base
-		end
-	end))
-end
-
---==================================================
--- GUI ROOT & MAIN PANEL
---==================================================
-
-local GUI = Instance.new("ScreenGui")
-GUI.Name = GUI_NAME
-GUI.ResetOnSpawn = false
-GUI.IgnoreGuiInset = false
-GUI.DisplayOrder = 20
-GUI.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-GUI.Parent = PlayerGui
-
-local MainPanel = Create("Frame", {
-	Name = "MainPanel",
-	Size = UDim2.fromOffset(330, 430),
-	Position = UDim2.new(0.5, -165, 0.5, -215),
-	BackgroundColor3 = Theme.Background,
-	BorderSizePixel = 0,
-	ClipsDescendants = true,
-}, GUI)
-
-AddCorner(MainPanel, 17)
-AddStroke(MainPanel, Theme.Accent, 0.25)
-
-local PanelScale = Create("UIScale", {
-	Scale = 1,
-}, MainPanel)
-
-local function UpdateScale()
-	local camera = workspace.CurrentCamera
-	if not camera then
-		return
-	end
-	local viewport = camera.ViewportSize
-	PanelScale.Scale = math.clamp(
-		math.min(viewport.X / 390, viewport.Y / 480),
-		0.72,
-		1
-	)
-end
-
-local function ConnectCamera()
-	if CameraConnection and CameraConnection.Connected then
-		CameraConnection:Disconnect()
-	end
-	local camera = workspace.CurrentCamera
-	if camera then
-		CameraConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(UpdateScale)
-	end
-	UpdateScale()
-end
-
-ConnectCamera()
-RegisterConnection(workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(ConnectCamera))
-
---==================================================
--- HEADER
---==================================================
-
-local Header = Create("Frame", {
-	Name = "Header",
-	Size = UDim2.new(1, 0, 0, 58),
-	BackgroundColor3 = Theme.Panel,
-	BorderSizePixel = 0,
-	Active = true,
-}, MainPanel)
-
-local Logo = Create("TextButton", {
-	Name = "LogoButton",
-	Size = UDim2.fromOffset(42, 42),
-	Position = UDim2.fromOffset(10, 8),
-	BackgroundColor3 = Theme.Card,
-	Text = "❄",
-	TextSize = 26,
-	TextColor3 = Theme.Accent,
-	Font = Enum.Font.GothamBold,
-	AutoButtonColor = false,
-	BorderSizePixel = 0,
-}, Header)
-AddCorner(Logo, 10)
-BindHoverEffect(Logo)
-
-AddLabel(Header, "SUPER RING V8", UDim2.fromOffset(180, 23), UDim2.fromOffset(60, 7), 16)
-
-local Subtitle = AddLabel(Header, "BLUE ICE ULTIMATE", UDim2.fromOffset(180, 17), UDim2.fromOffset(60, 30), 10)
-Subtitle.TextColor3 = Theme.Accent
-
-local MinimizeButton = AddButton(Header, "−", UDim2.fromOffset(34, 34), UDim2.new(1, -44, 0, 12))
-MinimizeButton.TextSize = 22
-BindHoverEffect(MinimizeButton)
-
---==================================================
--- PLAYER PROFILE
---==================================================
-
-local Profile = Create("Frame", {
-	Name = "Profile",
-	Size = UDim2.new(1, -20, 0, 88),
-	Position = UDim2.fromOffset(10, 66),
-	BackgroundColor3 = Theme.Panel,
-	BorderSizePixel = 0,
-}, MainPanel)
-AddCorner(Profile, 12)
-
-local AvatarImage = Create("ImageLabel", {
-	Name = "Avatar",
-	Size = UDim2.fromOffset(62, 62),
-	Position = UDim2.fromOffset(10, 13),
-	BackgroundColor3 = Theme.Card,
-	Image = "",
-	ScaleType = Enum.ScaleType.Crop,
-}, Profile)
-AddCorner(AvatarImage, 12)
-AddStroke(AvatarImage, Theme.Accent, 0.2)
-
-local UsernameLabel = AddLabel(Profile, Player.DisplayName, UDim2.new(1, -95, 0, 22), UDim2.fromOffset(83, 12), 15)
-local AccountLabel = AddLabel(Profile, "@" .. Player.Name, UDim2.new(1, -95, 0, 17), UDim2.fromOffset(83, 36), 11)
-AccountLabel.TextColor3 = Theme.Muted
-
-local UserIdLabel = AddLabel(Profile, "ID: " .. tostring(Player.UserId), UDim2.new(1, -95, 0, 16), UDim2.fromOffset(83, 56), 10)
-UserIdLabel.TextColor3 = Theme.Muted
-
---==================================================
--- TAB BAR & PAGE CONTAINER
---==================================================
-
-local TabBar = Create("Frame", {
-	Name = "TabBar",
-	Size = UDim2.new(1, -20, 0, 38),
-	Position = UDim2.fromOffset(10, 162),
-	BackgroundColor3 = Theme.Panel,
-	BorderSizePixel = 0,
-}, MainPanel)
-AddCorner(TabBar, 10)
-
-Create("UIListLayout", {
-	FillDirection = Enum.FillDirection.Horizontal,
-	HorizontalAlignment = Enum.HorizontalAlignment.Center,
-	VerticalAlignment = Enum.VerticalAlignment.Center,
-	Padding = UDim.new(0, 4),
-}, TabBar)
-
-local Content = Create("Frame", {
-	Name = "Content",
-	Size = UDim2.new(1, -20, 1, -218),
-	Position = UDim2.fromOffset(10, 208),
-	BackgroundTransparency = 1,
-}, MainPanel)
-
-local Pages = {}
-
-local function CreatePage(name)
-	local page = Create("ScrollingFrame", {
-		Name = name,
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		ScrollBarThickness = 3,
-		ScrollBarImageColor3 = Theme.Accent,
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		Visible = false,
-	}, Content)
-
-	Create("UIListLayout", {
-		Padding = UDim.new(0, 9),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, page)
-
-	Pages[name] = page
-	return page
-end
-
-local HomePage = CreatePage("Home")
-local ControlPage = CreatePage("Control")
-local SettingsPage = CreatePage("Settings")
-local SystemPage = CreatePage("System")
-
-local function CreateCard(parent, height)
-	local frame = Create("Frame", {
-		Size = UDim2.new(1, 0, 0, height),
-		BackgroundColor3 = Theme.Panel,
-		BorderSizePixel = 0,
-	}, parent)
-	AddCorner(frame, 11)
-	return frame
-end
-
---==================================================
--- HOME PAGE
---==================================================
-
-local WelcomeCard = CreateCard(HomePage, 76)
-AddLabel(WelcomeCard, "WELCOME BACK", UDim2.new(1, -20, 0, 18), UDim2.fromOffset(12, 10), 11).TextColor3 = Theme.Muted
-local WelcomeText = AddLabel(WelcomeCard, "Player", UDim2.new(1, -20, 0, 28), UDim2.fromOffset(12, 32), 18)
-WelcomeText.TextColor3 = Theme.Accent
-
-local StatusCard = CreateCard(HomePage, 76)
-AddLabel(StatusCard, "INTERFACE & RING STATUS", UDim2.new(1, -20, 0, 18), UDim2.fromOffset(12, 10), 11).TextColor3 = Theme.Muted
-local StatusLabel = AddLabel(StatusCard, "● INITIALIZING...", UDim2.new(1, -20, 0, 24), UDim2.fromOffset(12, 34), 14)
-StatusLabel.TextColor3 = Theme.Green
-
-local VersionCard = CreateCard(HomePage, 62)
-AddLabel(VersionCard, "SUPER RING V8", UDim2.new(1, -20, 0, 20), UDim2.fromOffset(12, 8), 14)
-local VersionText = AddLabel(VersionCard, "Blue Ice • Reworked Stability Edition", UDim2.new(1, -20, 0, 18), UDim2.fromOffset(12, 32), 11)
-VersionText.TextColor3 = Theme.Muted
-
---==================================================
--- RING VISUAL (3D BLUE ICE RING)
---==================================================
-
-local SEGMENT_COUNT = 28
-local RingModel = Create("Model", {
-	Name = RING_FOLDER_NAME,
-}, workspace)
-
-local RingCenterPart = Create("Part", {
-	Name = "RingAnchor",
-	Size = Vector3.new(1, 1, 1),
-	Anchored = true,
-	CanCollide = false,
-	CanQuery = false,
-	CanTouch = false,
-	CastShadow = false,
-	Transparency = 1,
-}, RingModel)
-
-local RingLight = Create("PointLight", {
-	Color = Theme.Accent,
-	Range = 22,
-	Brightness = 1.6,
-	Enabled = false,
-}, RingCenterPart)
-
-local RingParticles = Create("ParticleEmitter", {
-	Color = ColorSequence.new(Theme.Accent, Theme.Text),
-	Size = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.35),
-		NumberSequenceKeypoint.new(1, 0),
-	}),
-	Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.2),
-		NumberSequenceKeypoint.new(1, 1),
-	}),
-	Lifetime = NumberRange.new(0.8, 1.4),
-	Rate = 18,
-	Speed = NumberRange.new(1, 3),
-	SpreadAngle = Vector2.new(180, 30),
-	Enabled = false,
-}, RingCenterPart)
-
-local RingSegments = {}
-for i = 1, SEGMENT_COUNT do
-	local seg = Create("Part", {
-		Name = "IceSegment_" .. i,
-		Size = Vector3.new(1.5, 0.35, 0.55),
-		Material = Enum.Material.Neon,
-		Color = (i % 2 == 0) and Theme.Accent or Color3.fromRGB(160, 230, 255),
-		Transparency = 0.2,
-		Anchored = true,
-		CanCollide = false,
-		CanQuery = false,
-		CanTouch = false,
-		CastShadow = false,
-	}, RingModel)
-
-	-- Hide underground until enabled
-	seg.CFrame = CFrame.new(0, -5000, 0)
-	table.insert(RingSegments, seg)
-end
-Diagnostics.RingSegments = #RingSegments
-
-local currentAngle = 0
-
-local function SetRingVisibility(visible)
-	for _, seg in ipairs(RingSegments) do
-		if seg and seg.Parent then
-			seg.Transparency = visible and 0.2 or 1
-			if not visible then
-				seg.CFrame = CFrame.new(0, -5000, 0)
-			end
-		end
-	end
-	RingLight.Enabled = visible and State.EffectsEnabled
-	RingParticles.Enabled = visible and State.EffectsEnabled
-end
-
-local function UpdateRingEffects()
-	RingLight.Enabled = State.RingEnabled and State.EffectsEnabled
-	RingParticles.Enabled = State.RingEnabled and State.EffectsEnabled
-end
-
-local function GetRootPart()
-	local char = Player.Character
-	if not char then
-		return nil
-	end
-	return char:FindFirstChild("HumanoidRootPart")
-end
-
---==================================================
--- CONTROL PAGE (TOGGLE + SLIDERS)
---==================================================
-
-local RingToggleCard = CreateCard(ControlPage, 54)
-local RingToggleBtn = AddButton(RingToggleCard, "BLUE ICE RING : OFF", UDim2.new(1, -20, 0, 38), UDim2.fromOffset(10, 8))
-
-local function RefreshRingToggleUI()
-	RingToggleBtn.Text = "BLUE ICE RING : " .. (State.RingEnabled and "ON" or "OFF")
-	RingToggleBtn.TextColor3 = State.RingEnabled and Theme.Green or Theme.Muted
-	RingToggleBtn.BackgroundColor3 = Theme.Card
-	SetRingVisibility(State.RingEnabled)
-	StatusLabel.Text = State.RingEnabled and "● RING ACTIVE" or "● V8 GUI READY"
-	StatusLabel.TextColor3 = State.RingEnabled and Theme.Accent or Theme.Green
-end
-
-BindHoverEffect(RingToggleBtn, function()
-	return Theme.Card
+SafetyBtn.MouseButton1Click:Connect(function()
+    V9.SafetyShutdown()
 end)
 
-RegisterConnection(RingToggleBtn.Activated:Connect(function()
-	State.RingEnabled = not State.RingEnabled
-	RefreshRingToggleUI()
-	SaveSessionConfig()
-end))
+local MinBtn = Instance.new("TextButton")
+MinBtn.Size = UDim2.new(0, 28, 0, 24)
+MinBtn.Position = UDim2.new(1, -36, 0.5, -12)
+MinBtn.BackgroundColor3 = Color3.fromRGB(30, 58, 82)
+MinBtn.Text = "-"
+MinBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+MinBtn.Font = Enum.Font.GothamBold
+MinBtn.TextSize = 14
+MinBtn.Parent = Header
+Instance.new("UICorner", MinBtn).CornerRadius = UDim.new(0, 6)
 
-local SliderUpdaters = {}
+local Sidebar = Instance.new("Frame")
+Sidebar.Name = "Sidebar"
+Sidebar.Size = UDim2.new(0, 106, 1, -46)
+Sidebar.Position = UDim2.new(0, 6, 0, 42)
+Sidebar.BackgroundColor3 = getTheme().UiHeader
+Sidebar.BackgroundTransparency = 0.35
+Sidebar.BorderSizePixel = 0
+Sidebar.Parent = MainFrame
+Instance.new("UICorner", Sidebar).CornerRadius = UDim.new(0, 8)
 
-local function MakeSlider(parent, title, minValue, maxValue, stateKey)
-	local Frame = CreateCard(parent, 78)
+local SideLayout = Instance.new("UIListLayout")
+SideLayout.Padding = UDim.new(0, 5)
+SideLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+SideLayout.Parent = Sidebar
 
-	AddLabel(Frame, title, UDim2.new(0.7, 0, 0, 22), UDim2.fromOffset(12, 7), 13)
+local SidePad = Instance.new("UIPadding")
+SidePad.PaddingTop = UDim.new(0, 6)
+SidePad.Parent = Sidebar
 
-	local ValueLabel = AddLabel(Frame, tostring(State[stateKey]), UDim2.fromOffset(65, 22), UDim2.new(1, -77, 0, 7), 13)
-	ValueLabel.TextColor3 = Theme.Accent
-	ValueLabel.TextXAlignment = Enum.TextXAlignment.Right
+local ContentHolder = Instance.new("Frame")
+ContentHolder.Name = "ContentHolder"
+ContentHolder.Size = UDim2.new(1, -124, 1, -46)
+ContentHolder.Position = UDim2.new(0, 118, 0, 42)
+ContentHolder.BackgroundTransparency = 1
+ContentHolder.Parent = MainFrame
 
-	local Track = Create("Frame", {
-		Size = UDim2.new(1, -24, 0, 7),
-		Position = UDim2.fromOffset(12, 48),
-		BackgroundColor3 = Theme.Card,
-		BorderSizePixel = 0,
-	}, Frame)
-	AddCorner(Track, 10)
-
-	local Fill = Create("Frame", {
-		Size = UDim2.fromScale(0, 1),
-		BackgroundColor3 = Theme.Accent,
-		BorderSizePixel = 0,
-	}, Track)
-	AddCorner(Fill, 10)
-
-	local Knob = Create("Frame", {
-		Size = UDim2.fromOffset(15, 15),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(0, 0, 0.5, 0),
-		BackgroundColor3 = Theme.Text,
-		BorderSizePixel = 0,
-	}, Track)
-	AddCorner(Knob, 20)
-	AddStroke(Knob, Theme.Accent, 0)
-
-	local Hitbox = Create("TextButton", {
-		Size = UDim2.new(1, 0, 0, 32),
-		Position = UDim2.fromOffset(0, -12),
-		BackgroundTransparency = 1,
-		Text = "",
-		AutoButtonColor = false,
-	}, Track)
-
-	local function ApplyVisual(value)
-		local clamped = math.clamp(value, minValue, maxValue)
-		local percent = (clamped - minValue) / (maxValue - minValue)
-		State[stateKey] = clamped
-		Fill.Size = UDim2.fromScale(percent, 1)
-		Knob.Position = UDim2.new(percent, 0, 0.5, 0)
-		ValueLabel.Text = tostring(clamped)
-	end
-
-	ApplyVisual(State[stateKey])
-	SliderUpdaters[stateKey] = ApplyVisual
-
-	local sliderDragging = false
-
-	local function UpdateFromX(x)
-		if Track.AbsoluteSize.X <= 0 then
-			return
-		end
-		local percent = math.clamp((x - Track.AbsolutePosition.X) / Track.AbsoluteSize.X, 0, 1)
-		local value = math.floor(minValue + (maxValue - minValue) * percent + 0.5)
-		ApplyVisual(value)
-	end
-
-	RegisterConnection(Hitbox.InputBegan:Connect(function(input)
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			sliderDragging = true
-			UpdateFromX(input.Position.X)
-		end
-	end))
-
-	RegisterConnection(UserInputService.InputChanged:Connect(function(input)
-		if sliderDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-			UpdateFromX(input.Position.X)
-		end
-	end))
-
-	RegisterConnection(UserInputService.InputEnded:Connect(function(input)
-		if sliderDragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
-			sliderDragging = false
-			SaveSessionConfig()
-		end
-	end))
-end
-
-MakeSlider(ControlPage, "ORBIT RADIUS", 5, 100, "Radius")
-MakeSlider(ControlPage, "RING HEIGHT", 0, 200, "Height")
-MakeSlider(ControlPage, "ROTATION SPEED", 1, 100, "Speed")
-
---==================================================
--- SETTINGS PAGE (PRIVACY + EFFECTS + RESET)
---==================================================
-
-local PrivacyCard = CreateCard(SettingsPage, 214)
-AddLabel(PrivacyCard, "PRIVACY MODE", UDim2.new(1, -20, 0, 24), UDim2.fromOffset(12, 8), 14)
-
-local function RefreshPrivacy()
-	UsernameLabel.Text = Privacy.HideDisplayName and "Anonymous" or Player.DisplayName
-	AccountLabel.Text = Privacy.HideUsername and "@Hidden" or ("@" .. Player.Name)
-	UserIdLabel.Text = Privacy.HideUserId and "ID: ••••••••" or ("ID: " .. tostring(Player.UserId))
-	WelcomeText.Text = Privacy.HideDisplayName and "Player" or Player.DisplayName
-	AvatarImage.Visible = not Privacy.HideAvatar
-end
-
-local PrivacyUpdaters = {}
-
-local function AddPrivacyToggle(title, key, y)
-	local Button = AddButton(PrivacyCard, "", UDim2.new(1, -24, 0, 34), UDim2.fromOffset(12, y))
-	Button.Font = Enum.Font.GothamMedium
-	Button.TextSize = 12
-
-	local function Update()
-		Button.Text = title .. "  :  " .. (Privacy[key] and "ON" or "OFF")
-		Button.TextColor3 = Privacy[key] and Theme.Accent or Theme.Muted
-	end
-
-	Update()
-	PrivacyUpdaters[key] = Update
-	BindHoverEffect(Button)
-
-	RegisterConnection(Button.Activated:Connect(function()
-		Privacy[key] = not Privacy[key]
-		Update()
-		RefreshPrivacy()
-		SaveSessionConfig()
-	end))
-end
-
-AddPrivacyToggle("HIDE USERNAME", "HideUsername", 40)
-AddPrivacyToggle("HIDE DISPLAY NAME", "HideDisplayName", 80)
-AddPrivacyToggle("HIDE USER ID", "HideUserId", 120)
-AddPrivacyToggle("HIDE AVATAR", "HideAvatar", 160)
-
-local EffectsCard = CreateCard(SettingsPage, 102)
-AddLabel(EffectsCard, "SESSION & EFFECTS", UDim2.new(1, -20, 0, 24), UDim2.fromOffset(12, 8), 14)
-
-local EffectsToggleBtn = AddButton(EffectsCard, "", UDim2.new(1, -24, 0, 32), UDim2.fromOffset(12, 34))
-EffectsToggleBtn.TextSize = 12
-
-local function RefreshEffectsUI()
-	EffectsToggleBtn.Text = "ICE EFFECTS  :  " .. (State.EffectsEnabled and "ON" or "OFF")
-	EffectsToggleBtn.TextColor3 = State.EffectsEnabled and Theme.Accent or Theme.Muted
-	UpdateRingEffects()
-end
-
-RefreshEffectsUI()
-BindHoverEffect(EffectsToggleBtn)
-
-RegisterConnection(EffectsToggleBtn.Activated:Connect(function()
-	State.EffectsEnabled = not State.EffectsEnabled
-	RefreshEffectsUI()
-	SaveSessionConfig()
-end))
-
-local ResetConfigBtn = AddButton(EffectsCard, "RESET SESSION CONFIG", UDim2.new(1, -24, 0, 26), UDim2.fromOffset(12, 70))
-ResetConfigBtn.TextSize = 11
-ResetConfigBtn.TextColor3 = Theme.Yellow
-BindHoverEffect(ResetConfigBtn)
-
---==================================================
--- SYSTEM / DIAGNOSTICS PAGE
---==================================================
-
-local DiagCard = CreateCard(SystemPage, 136)
-AddLabel(DiagCard, "SYSTEM DIAGNOSTICS", UDim2.new(1, -20, 0, 22), UDim2.fromOffset(12, 8), 14)
-
-local DiagFpsLabel = AddLabel(DiagCard, "FPS: 60 | Frame: 16.6 ms", UDim2.new(1, -24, 0, 18), UDim2.fromOffset(12, 34), 12)
-local DiagCharLabel = AddLabel(DiagCard, "Character: Checking...", UDim2.new(1, -24, 0, 18), UDim2.fromOffset(12, 54), 12)
-local DiagConnLabel = AddLabel(DiagCard, "Connections: 0 | Segments: 28", UDim2.new(1, -24, 0, 18), UDim2.fromOffset(12, 74), 12)
-local DiagErrLabel = AddLabel(DiagCard, "Health: OK (No Errors)", UDim2.new(1, -24, 0, 18), UDim2.fromOffset(12, 94), 12)
-DiagErrLabel.TextColor3 = Theme.Green
-
-local ActionCard = CreateCard(SystemPage, 84)
-local SelfTestBtn = AddButton(ActionCard, "RUN DIAGNOSTIC CHECK", UDim2.new(1, -24, 0, 32), UDim2.fromOffset(12, 8))
-SelfTestBtn.TextSize = 12
-BindHoverEffect(SelfTestBtn)
-
-local UnloadBtn = AddButton(ActionCard, "UNLOAD & CLEANUP GUI", UDim2.new(1, -24, 0, 30), UDim2.fromOffset(12, 46))
-UnloadBtn.TextSize = 11
-UnloadBtn.TextColor3 = Theme.Red
-BindHoverEffect(UnloadBtn)
-
-local function RunDiagnosticCheck()
-	local issues = {}
-	if not GUI or not GUI.Parent then
-		table.insert(issues, "GUI missing")
-	end
-	if not workspace.CurrentCamera then
-		table.insert(issues, "No Camera")
-	end
-	if not GetRootPart() then
-		table.insert(issues, "No HumanoidRootPart")
-	end
-	if #RingSegments ~= SEGMENT_COUNT then
-		table.insert(issues, "Ring segments mismatch")
-	end
-
-	if #issues == 0 and Diagnostics.LastError == "None" then
-		Diagnostics.HealthStatus = "OK (All systems nominal)"
-		DiagErrLabel.TextColor3 = Theme.Green
-	else
-		local msg = (#issues > 0) and table.concat(issues, ", ") or Diagnostics.LastError
-		Diagnostics.HealthStatus = "Warn: " .. msg
-		DiagErrLabel.TextColor3 = Theme.Yellow
-	end
-	DiagErrLabel.Text = "Health: " .. Diagnostics.HealthStatus
-end
-
-RegisterConnection(SelfTestBtn.Activated:Connect(RunDiagnosticCheck))
-
---==================================================
--- RESET CONFIG HANDLER
---==================================================
-
-RegisterConnection(ResetConfigBtn.Activated:Connect(function()
-	State.Radius = DefaultState.Radius
-	State.Height = DefaultState.Height
-	State.Speed = DefaultState.Speed
-	State.RingEnabled = DefaultState.RingEnabled
-	State.EffectsEnabled = DefaultState.EffectsEnabled
-
-	Privacy.HideUsername = DefaultState.HideUsername
-	Privacy.HideDisplayName = DefaultState.HideDisplayName
-	Privacy.HideUserId = DefaultState.HideUserId
-	Privacy.HideAvatar = DefaultState.HideAvatar
-
-	for key, updater in pairs(SliderUpdaters) do
-		updater(State[key])
-	end
-	for _, updater in pairs(PrivacyUpdaters) do
-		updater()
-	end
-
-	RefreshPrivacy()
-	RefreshRingToggleUI()
-	RefreshEffectsUI()
-	SaveSessionConfig()
-end))
-
---==================================================
--- TAB NAVIGATION
---==================================================
-
-local TabButtons = {}
-
-local function ShowTab(name)
-	State.CurrentTab = name
-
-	for tabName, page in pairs(Pages) do
-		page.Visible = (tabName == name)
-	end
-
-	for tabName, button in pairs(TabButtons) do
-		local selected = (tabName == name)
-		button.BackgroundColor3 = selected and Theme.Card or Theme.Panel
-		button.TextColor3 = selected and Theme.Accent or Theme.Muted
-	end
-end
-
-for _, name in ipairs({ "Home", "Control", "Settings", "System" }) do
-	local Button = Create("TextButton", {
-		Name = name,
-		Size = UDim2.new(0.25, -4, 0, 30),
-		BackgroundColor3 = Theme.Panel,
-		Text = name,
-		TextColor3 = Theme.Muted,
-		TextSize = 11,
-		Font = Enum.Font.GothamBold,
-		BorderSizePixel = 0,
-		AutoButtonColor = false,
-	}, TabBar)
-	AddCorner(Button, 8)
-	TabButtons[name] = Button
-
-	BindHoverEffect(Button, function()
-		return (State.CurrentTab == name) and Theme.Card or Theme.Panel
-	end)
-
-	RegisterConnection(Button.Activated:Connect(function()
-		ShowTab(name)
-	end))
-end
-
-ShowTab("Home")
-
---==================================================
--- DRAG, MINIMIZE & FLOATING OPEN BUTTON
---==================================================
-
-local panelDragging = false
-local dragStart = nil
-local startPosition = nil
-
-RegisterConnection(Header.InputBegan:Connect(function(input)
-	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-		panelDragging = true
-		dragStart = input.Position
-		startPosition = MainPanel.Position
-	end
-end))
-
-RegisterConnection(UserInputService.InputChanged:Connect(function(input)
-	if panelDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
-		local scale = math.max(PanelScale.Scale, 0.1)
-		local delta = (input.Position - dragStart) / scale
-		MainPanel.Position = UDim2.new(
-			startPosition.X.Scale,
-			startPosition.X.Offset + delta.X,
-			startPosition.Y.Scale,
-			startPosition.Y.Offset + delta.Y
-		)
-	end
-end))
-
-RegisterConnection(UserInputService.InputEnded:Connect(function(input)
-	if panelDragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
-		panelDragging = false
-	end
-end))
-
-local originalSize = UDim2.fromOffset(330, 430)
-local minimizedSize = UDim2.fromOffset(330, 58)
-
-RegisterConnection(MinimizeButton.Activated:Connect(function()
-	State.Minimized = not State.Minimized
-	local targetSize = State.Minimized and minimizedSize or originalSize
-
-	if State.EffectsEnabled then
-		TweenService:Create(
-			MainPanel,
-			TweenInfo.new(0.25, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
-			{ Size = targetSize }
-		):Play()
-	else
-		MainPanel.Size = targetSize
-	end
-
-	Content.Visible = not State.Minimized
-	Profile.Visible = not State.Minimized
-	TabBar.Visible = not State.Minimized
-	MinimizeButton.Text = State.Minimized and "+" or "−"
-end))
-
-local OpenButton = Create("TextButton", {
-	Name = "OpenSuperRing",
-	Size = UDim2.fromOffset(52, 52),
-	Position = UDim2.new(1, -70, 0.5, -26),
-	BackgroundColor3 = Theme.Panel,
-	Text = "❄",
-	TextColor3 = Theme.Accent,
-	TextSize = 28,
-	Font = Enum.Font.GothamBold,
-	Visible = false,
-	AutoButtonColor = false,
-	BorderSizePixel = 0,
-}, GUI)
-AddCorner(OpenButton, 16)
-AddStroke(OpenButton, Theme.Accent, 0.2)
-BindHoverEffect(OpenButton, function()
-	return Theme.Panel
+local minimized = false
+MinBtn.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    MainFrame.Size = minimized and UDim2.new(0, 440, 0, 38) or UDim2.new(0, 440, 0, 320)
+    Sidebar.Visible = not minimized
+    ContentHolder.Visible = not minimized
+    HeaderFix.Visible = not minimized
+    MinBtn.Text = minimized and "+" or "-"
 end)
 
-RegisterConnection(Logo.Activated:Connect(function()
-	MainPanel.Visible = false
-	OpenButton.Visible = true
+local dragging, dragInput, dragStart, startPos
+Header.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainFrame.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+Header.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+V9.TrackConnection(UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
 end))
 
-RegisterConnection(OpenButton.Activated:Connect(function()
-	MainPanel.Visible = true
-	OpenButton.Visible = false
-end))
-
---==================================================
--- AVATAR & PROFILE SUPPORT
---==================================================
-
-local function UpdatePlayerProfile()
-	RefreshPrivacy()
-	task.spawn(function()
-		local success, image = pcall(function()
-			local content = Players:GetUserThumbnailAsync(
-				Player.UserId,
-				Enum.ThumbnailType.HeadShot,
-				Enum.ThumbnailSize.Size420x420
-			)
-			return content
-		end)
-
-		if success and image and AvatarImage.Parent then
-			AvatarImage.Image = image
-		elseif not success then
-			Diagnostics.LastError = "Avatar load failed"
-		end
-	end)
+function UI.SwitchTab(tabName)
+    UI.ActivePage = tabName
+    local t = getTheme()
+    for name, page in pairs(UI.Pages) do
+        page.Visible = (name == tabName)
+    end
+    for name, btn in pairs(UI.Tabs) do
+        btn.BackgroundColor3 = (name == tabName) and t.Primary or Color3.fromRGB(22, 46, 68)
+        btn.TextColor3 = (name == tabName) and Color3.fromRGB(10, 20, 30) or Color3.fromRGB(220, 240, 255)
+    end
 end
 
-RegisterConnection(Player.CharacterAdded:Connect(function()
-	task.wait(0.5)
-	if not State.CleanedUp then
-		UpdatePlayerProfile()
-	end
-end))
+function UI.CreatePage(tabName)
+    local tabBtn = Instance.new("TextButton")
+    tabBtn.Name = tabName .. "_Tab"
+    tabBtn.Size = UDim2.new(0, 94, 0, 30)
+    tabBtn.BackgroundColor3 = Color3.fromRGB(22, 46, 68)
+    tabBtn.Text = tabName
+    tabBtn.TextColor3 = Color3.fromRGB(220, 240, 255)
+    tabBtn.Font = Enum.Font.GothamSemibold
+    tabBtn.TextSize = 11
+    tabBtn.Parent = Sidebar
+    Instance.new("UICorner", tabBtn).CornerRadius = UDim.new(0, 6)
 
---==================================================
--- MAIN RENDER LOOP (RING + DIAGNOSTICS)
---==================================================
+    local scroll = Instance.new("ScrollingFrame")
+    scroll.Name = tabName .. "_Page"
+    scroll.Size = UDim2.new(1, 0, 1, 0)
+    scroll.BackgroundTransparency = 1
+    scroll.BorderSizePixel = 0
+    scroll.ScrollBarThickness = 3
+    scroll.ScrollBarImageColor3 = getTheme().Primary
+    scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+    scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+    scroll.Visible = false
+    scroll.Parent = ContentHolder
 
-local diagTimer = 0
-local fpsAccumulator = 0
-local fpsFrames = 0
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0, 6)
+    layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Parent = scroll
 
-RegisterConnection(RunService.RenderStepped:Connect(function(dt)
-	if State.CleanedUp then
-		return
-	end
+    tabBtn.MouseButton1Click:Connect(function()
+        UI.SwitchTab(tabName)
+    end)
 
-	-- FPS tracking
-	fpsAccumulator += dt
-	fpsFrames += 1
-	diagTimer += dt
-
-	if diagTimer >= 0.5 then
-		local avgDt = fpsAccumulator / math.max(fpsFrames, 1)
-		Diagnostics.FPS = math.floor(1 / math.max(avgDt, 0.0001) + 0.5)
-		Diagnostics.FrameTimeMs = math.floor(avgDt * 10000) / 10
-
-		if State.CurrentTab == "System" then
-			local hrp = GetRootPart()
-			DiagFpsLabel.Text = string.format("FPS: %d | Frame: %.1f ms", Diagnostics.FPS, Diagnostics.FrameTimeMs)
-			DiagCharLabel.Text = hrp and "Character: Ready (HRP OK)" or "Character: Waiting..."
-			DiagConnLabel.Text = string.format("Connections: %d | Segments: %d", #Connections, #RingSegments)
-		end
-
-		diagTimer = 0
-		fpsAccumulator = 0
-		fpsFrames = 0
-	end
-
-	-- Ring 3D update
-	if not State.RingEnabled then
-		return
-	end
-
-	local hrp = GetRootPart()
-	if not hrp then
-		return
-	end
-
-	-- Map slider values to Roblox studs & angular speed
-	local radiusStuds = math.max(3, State.Radius * 0.35)
-	local heightOffset = (State.Height - 100) * 0.15
-	local angularSpeed = State.Speed * 0.06
-
-	currentAngle = (currentAngle + angularSpeed * dt) % (math.pi * 2)
-
-	local centerPos = hrp.Position + Vector3.new(0, heightOffset, 0)
-	RingCenterPart.CFrame = CFrame.new(centerPos)
-
-	-- Adjust segment width dynamically so the ring stays cohesive
-	local circumference = 2 * math.pi * radiusStuds
-	local segLength = (circumference / SEGMENT_COUNT) * 0.92
-
-	for i, seg in ipairs(RingSegments) do
-		local theta = currentAngle + ((i - 1) / SEGMENT_COUNT) * (math.pi * 2)
-		local offset = Vector3.new(math.cos(theta) * radiusStuds, 0, math.sin(theta) * radiusStuds)
-		local pos = centerPos + offset
-
-		seg.Size = Vector3.new(0.45, 0.35, segLength)
-		seg.CFrame = CFrame.lookAt(pos, centerPos)
-	end
-end))
-
---==================================================
--- CLEANUP SYSTEM
---==================================================
-
-local function Cleanup()
-	if State.CleanedUp then
-		return
-	end
-	State.CleanedUp = true
-
-	for _, connection in ipairs(Connections) do
-		if connection and connection.Connected then
-			connection:Disconnect()
-		end
-	end
-	table.clear(Connections)
-
-	if CameraConnection and CameraConnection.Connected then
-		CameraConnection:Disconnect()
-		CameraConnection = nil
-	end
-
-	if RingModel and RingModel.Parent then
-		RingModel:Destroy()
-	end
-
-	if GUI and GUI.Parent then
-		GUI:Destroy()
-	end
+    UI.Tabs[tabName] = tabBtn
+    UI.Pages[tabName] = scroll
+    return scroll
 end
 
-RegisterConnection(UnloadBtn.Activated:Connect(Cleanup))
-RegisterConnection(GUI.Destroying:Connect(Cleanup))
+function UI.AddSection(parent, text)
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -6, 0, 20)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = "  " .. text
+    lbl.TextColor3 = getTheme().Primary
+    lbl.Font = Enum.Font.GothamBold
+    lbl.TextSize = 11
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = parent
+    return lbl
+end
 
---==================================================
--- FINAL INITIALIZATION
---==================================================
+function UI.AddToggle(parent, labelText, getter, setter)
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(1, -6, 0, 30)
+    row.BackgroundColor3 = Color3.fromRGB(18, 38, 56)
+    row.BorderSizePixel = 0
+    row.Parent = parent
+    Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
 
-UpdatePlayerProfile()
-RefreshRingToggleUI()
-RunDiagnosticCheck()
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(1, -64, 1, 0)
+    lbl.Position = UDim2.new(0, 10, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = labelText
+    lbl.TextColor3 = Color3.fromRGB(235, 248, 255)
+    lbl.Font = Enum.Font.Gotham
+    lbl.TextSize = 11
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = row
+
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, 48, 0, 20)
+    btn.Position = UDim2.new(1, -54, 0.5, -10)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = 10
+    btn.Parent = row
+    Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 5)
+
+    local function refresh()
+        local val = getter()
+        btn.Text = val and "ON" or "OFF"
+        btn.BackgroundColor3 = val and getTheme().Primary or Color3.fromRGB(55, 70, 85)
+        btn.TextColor3 = val and Color3.fromRGB(10, 20, 30) or Color3.fromRGB(220, 220, 220)
+    end
+
+    btn.MouseButton1Click:Connect(function()
+        setter(not getter())
+        refresh()
+    end)
+
+    table.insert(UI.Updaters, refresh)
+    refresh()
+    return row
+end
+
+function UI.AddStepper(parent, labelText, minVal, maxVal, stepVal, getter, setter)
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(1, -6, 0, 30)
+    row.BackgroundColor3 = Color3.fromRGB(18, 38, 56)
+    row.BorderSizePixel = 0
+    row.Parent = parent
+    Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(0.52, 0, 1, 0)
+    lbl.Position = UDim2.new(0, 10, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = labelText
+    lbl.TextColor3 = Color3.fromRGB(235, 248, 255)
+    lbl.Font = Enum.Font.Gotham
+    lbl.TextSize = 11
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = row
+
+    local minusBtn = Instance.new("TextButton")
+    minusBtn.Size = UDim2.new(0, 24, 0, 20)
+    minusBtn.Position = UDim2.new(1, -110, 0.5, -10)
+    minusBtn.BackgroundColor3 = Color3.fromRGB(30, 60, 86)
+    minusBtn.Text = "-"
+    minusBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    minusBtn.Font = Enum.Font.GothamBold
+    minusBtn.TextSize = 13
+    minusBtn.Parent = row
+    Instance.new("UICorner", minusBtn).CornerRadius = UDim.new(0, 5)
+
+    local valBox = Instance.new("TextBox")
+    valBox.Size = UDim2.new(0, 50, 0, 20)
+    valBox.Position = UDim2.new(1, -82, 0.5, -10)
+    valBox.BackgroundColor3 = Color3.fromRGB(12, 26, 40)
+    valBox.TextColor3 = getTheme().Primary
+    valBox.Font = Enum.Font.GothamBold
+    valBox.TextSize = 11
+    valBox.ClearTextOnFocus = false
+    valBox.Parent = row
+    Instance.new("UICorner", valBox).CornerRadius = UDim.new(0, 5)
+
+    local plusBtn = Instance.new("TextButton")
+    plusBtn.Size = UDim2.new(0, 24, 0, 20)
+    plusBtn.Position = UDim2.new(1, -28, 0.5, -10)
+    plusBtn.BackgroundColor3 = Color3.fromRGB(30, 60, 86)
+    plusBtn.Text = "+"
+    plusBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    plusBtn.Font = Enum.Font.GothamBold
+    plusBtn.TextSize = 13
+    plusBtn.Parent = row
+    Instance.new("UICorner", plusBtn).CornerRadius = UDim.new(0, 5)
+
+    local function refresh()
+        valBox.Text = tostring(getter())
+    end
+
+    minusBtn.MouseButton1Click:Connect(function()
+        local nv = math.max(minVal, math.floor(((getter() - stepVal) * 100) + 0.5) / 100)
+        setter(nv)
+        refresh()
+    end)
+
+    plusBtn.MouseButton1Click:Connect(function()
+        local nv = math.min(maxVal, math.floor(((getter() + stepVal) * 100) + 0.5) / 100)
+        setter(nv)
+        refresh()
+    end)
+
+    valBox.FocusLost:Connect(function()
+        local parsed = tonumber(valBox.Text)
+        if parsed then
+            setter(math.clamp(parsed, minVal, maxVal))
+        end
+        refresh()
+    end)
+
+    table.insert(UI.Updaters, refresh)
+    refresh()
+    return row
+end
+
+function UI.AddSelector(parent, labelText, options, getter, setter)
+    local row = Instance.new("Frame")
+    row.Size = UDim2.new(1, -6, 0, 30)
+    row.BackgroundColor3 = Color3.fromRGB(18, 38, 56)
+    row.BorderSizePixel = 0
+    row.Parent = parent
+    Instance.new("UICorner", row).CornerRadius = UDim.new(0, 6)
+
+    local lbl = Instance.new("TextLabel")
+    lbl.Size = UDim2.new(0.45, 0, 1, 0)
+    lbl.Position = UDim2.new(0, 10, 0, 0)
+    lbl.BackgroundTransparency = 1
+    lbl.Text = labelText
+    lbl.TextColor3 = Color3.fromRGB(235, 248, 255)
+    lbl.Font = Enum.Font.Gotham
+    lbl.TextSize = 11
+    lbl.TextXAlignment = Enum.TextXAlignment.Left
+    lbl.Parent = row
+
+    local cycleBtn = Instance.new("TextButton")
+    cycleBtn.Size = UDim2.new(0.5, -10, 0, 20)
+    cycleBtn.Position = UDim2.new(0.5, 4, 0.5, -10)
+    cycleBtn.BackgroundColor3 = Color3.fromRGB(28, 58, 84)
+    cycleBtn.TextColor3 = getTheme().Primary
+    cycleBtn.Font = Enum.Font.GothamBold
+    cycleBtn.TextSize = 10
+    cycleBtn.Parent = row
+    Instance.new("UICorner", cycleBtn).CornerRadius = UDim.new(0, 5)
+
+    local function refresh()
+        cycleBtn.Text = tostring(getter()) .. "  >"
+    end
+
+    cycleBtn.MouseButton1Click:Connect(function()
+        local cur = getter()
+        local idx = table.find(options, cur) or 1
+        local nextIdx = (idx % #options) + 1
+        setter(options[nextIdx])
+        refresh()
+    end)
+
+    table.insert(UI.Updaters, refresh)
+    refresh()
+    return row
+end
+
+function UI.RefreshTheme()
+    local t = getTheme()
+    MainFrame.BackgroundColor3 = t.UiBg
+    MainStroke.Color = t.Primary
+    Header.BackgroundColor3 = t.UiHeader
+    HeaderFix.BackgroundColor3 = t.UiHeader
+    TitleLabel.TextColor3 = t.Primary
+    Sidebar.BackgroundColor3 = t.UiHeader
+    UI.SwitchTab(UI.ActivePage)
+    UI.SyncControls()
+end
+
+function UI.SyncControls()
+    for _, fn in ipairs(UI.Updaters) do
+        pcall(fn)
+    end
+end
+
+UI.RefreshStatus = UI.SyncControls
+
+local homePage = UI.CreatePage("Home")
+UI.AddSection(homePage, "RING CORE CONTROL")
+UI.AddToggle(homePage, "Master Ring Power", function()
+    return V9.State.MasterEnabled
+end, function(v)
+    V9.State.MasterEnabled = v
+    if not v then
+        if V9.Modules.Visuals then V9.Modules.Visuals.ClearAll() end
+        if V9.Modules.Physics then V9.Modules.Physics.StopAll() end
+    end
+end)
+
+UI.AddSelector(homePage, "Operation Scope", {"Local", "Global", "Both"}, function()
+    return V9.State.Mode
+end, function(v)
+    V9.State.Mode = v
+end)
+
+local statusCard = Instance.new("TextLabel")
+statusCard.Size = UDim2.new(1, -6, 0, 54)
+statusCard.BackgroundColor3 = Color3.fromRGB(14, 30, 45)
+statusCard.TextColor3 = Color3.fromRGB(180, 235, 255)
+statusCard.Font = Enum.Font.Code
+statusCard.TextSize = 11
+statusCard.Text = "Status: Standby"
+statusCard.Parent = homePage
+Instance.new("UICorner", statusCard).CornerRadius = UDim.new(0, 6)
+UI.HomeStatusLabel = statusCard
+
+UI.AddSection(homePage, "QUICK PROFILES")
+for presetName, presetData in pairs(V9.SavedPresets) do
+    local pBtn = Instance.new("TextButton")
+    pBtn.Size = UDim2.new(1, -6, 0, 26)
+    pBtn.BackgroundColor3 = Color3.fromRGB(24, 52, 76)
+    pBtn.Text = "Load Profile: " .. presetName
+    pBtn.TextColor3 = Color3.fromRGB(230, 248, 255)
+    pBtn.Font = Enum.Font.GothamSemibold
+    pBtn.TextSize = 11
+    pBtn.Parent = homePage
+    Instance.new("UICorner", pBtn).CornerRadius = UDim.new(0, 6)
+    pBtn.MouseButton1Click:Connect(function()
+        V9.Modules.System.ApplyPresetData(presetData)
+    end)
+end
+
+local ctrlPage = UI.CreatePage("Ring Control")
+UI.AddSection(ctrlPage, "TARGET PROFILE & PREVIEW")
+UI.AddSelector(ctrlPage, "Editing Mode", {"Local", "Global"}, function()
+    return V9.State.ActiveEditTab
+end, function(v)
+    V9.State.ActiveEditTab = v
+    UI.SyncControls()
+end)
+
+local previewBtn = Instance.new("TextButton")
+previewBtn.Size = UDim2.new(1, -6, 0, 28)
+previewBtn.BackgroundColor3 = Color3.fromRGB(0, 140, 180)
+previewBtn.Text = "RING PREVIEW (5 SECONDS)"
+previewBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+previewBtn.Font = Enum.Font.GothamBold
+previewBtn.TextSize = 11
+previewBtn.Parent = ctrlPage
+Instance.new("UICorner", previewBtn).CornerRadius = UDim.new(0, 6)
+previewBtn.MouseButton1Click:Connect(function()
+    if V9.Modules.Visuals then
+        V9.Modules.Visuals.TriggerPreview(5)
+    end
+end)
+
+local function activeProf()
+    return V9.State.Profiles[V9.State.ActiveEditTab]
+end
+
+UI.AddSection(ctrlPage, "ORBIT PARAMETERS")
+UI.AddToggle(ctrlPage, "Visibility", function() return activeProf().Visible end, function(v) activeProf().Visible = v end)
+UI.AddSelector(ctrlPage, "Ring Style", {"Single Ring", "Double Ring", "Triple Ring", "Vertical Ring", "Horizontal Ring", "Multi Orbit"}, function()
+    return activeProf().Style
+end, function(v)
+    activeProf().Style = v
+end)
+UI.AddStepper(ctrlPage, "Radius", 2, 500, 2, function() return activeProf().Radius end, function(v) activeProf().Radius = v end)
+UI.AddStepper(ctrlPage, "Height", 0, 200, 1, function() return activeProf().Height end, function(v) activeProf().Height = v end)
+UI.AddStepper(ctrlPage, "Speed", 0.1, 30, 0.5, function() return activeProf().Speed end, function(v) activeProf().Speed = v end)
+UI.AddSelector(ctrlPage, "Direction", {"Clockwise (1)", "Counter (-1)"}, function()
+    return (activeProf().Direction == 1) and "Clockwise (1)" or "Counter (-1)"
+end, function(v)
+    activeProf().Direction = (v == "Clockwise (1)") and 1 or -1
+end)
+UI.AddSelector(ctrlPage, "Rotation Axis", {"Y", "X", "Z"}, function()
+    return activeProf().RotationAxis
+end, function(v)
+    activeProf().RotationAxis = v
+end)
+UI.AddStepper(ctrlPage, "Ring Count", 1, 10, 1, function() return activeProf().RingCount end, function(v) activeProf().RingCount = v end)
+UI.AddStepper(ctrlPage, "Ring Spacing", 0, 100, 1, function() return activeProf().RingSpacing end, function(v) activeProf().RingSpacing = v end)
+
+V9.Modules.UI = UI
+local V9 = getgenv().SuperRingV9
+assert(V9 and V9.Modules.UI and V9.Modules.System, "V9 UI or System missing")
+
+local RunService = game:GetService("RunService")
+local UI = V9.Modules.UI
+local System = V9.Modules.System
+
+local settingsPage = UI.CreatePage("Settings")
+UI.AddSection(settingsPage, "ICE THEME & EFFECT LAYERS")
+UI.AddSelector(settingsPage, "Ice Theme", {"GlacialIce", "DeepFrost", "BlizzardWhite", "AuroraIce"}, function()
+    return V9.State.ActiveTheme
+end, function(v)
+    V9.State.ActiveTheme = v
+    UI.RefreshTheme()
+end)
+
+UI.AddToggle(settingsPage, "Layer: Ice Core (Neon)", function()
+    return V9.State.Profiles.Local.Layers.IceCore
+end, function(v)
+    V9.State.Profiles.Local.Layers.IceCore = v
+end)
+
+UI.AddToggle(settingsPage, "Layer: Snow Particles", function()
+    return V9.State.Profiles.Local.Layers.SnowParticles
+end, function(v)
+    V9.State.Profiles.Local.Layers.SnowParticles = v
+end)
+
+UI.AddToggle(settingsPage, "Layer: Frost Trail", function()
+    return V9.State.Profiles.Local.Layers.FrostTrail
+end, function(v)
+    V9.State.Profiles.Local.Layers.FrostTrail = v
+end)
+
+UI.AddToggle(settingsPage, "Layer: Aura Glow", function()
+    return V9.State.Profiles.Local.Layers.AuraGlow
+end, function(v)
+    V9.State.Profiles.Local.Layers.AuraGlow = v
+end)
+
+UI.AddSection(settingsPage, "PRESET SHARING (EXPORT / IMPORT)")
+local presetBox = Instance.new("TextBox")
+presetBox.Size = UDim2.new(1, -6, 0, 32)
+presetBox.BackgroundColor3 = Color3.fromRGB(12, 26, 40)
+presetBox.TextColor3 = Color3.fromRGB(220, 245, 255)
+presetBox.PlaceholderText = "Paste SRV9#... code here or click Export"
+presetBox.Text = ""
+presetBox.Font = Enum.Font.Code
+presetBox.TextSize = 10
+presetBox.ClearTextOnFocus = false
+presetBox.TextWrapped = true
+presetBox.Parent = settingsPage
+Instance.new("UICorner", presetBox).CornerRadius = UDim.new(0, 6)
+
+local presetBtnRow = Instance.new("Frame")
+presetBtnRow.Size = UDim2.new(1, -6, 0, 28)
+presetBtnRow.BackgroundTransparency = 1
+presetBtnRow.Parent = settingsPage
+
+local exportBtn = Instance.new("TextButton")
+exportBtn.Size = UDim2.new(0.48, 0, 1, 0)
+exportBtn.BackgroundColor3 = Color3.fromRGB(0, 140, 180)
+exportBtn.Text = "EXPORT PRESET"
+exportBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+exportBtn.Font = Enum.Font.GothamBold
+exportBtn.TextSize = 10
+exportBtn.Parent = presetBtnRow
+Instance.new("UICorner", exportBtn).CornerRadius = UDim.new(0, 6)
+
+local importBtn = Instance.new("TextButton")
+importBtn.Size = UDim2.new(0.48, 0, 1, 0)
+importBtn.Position = UDim2.new(0.52, 0, 0, 0)
+importBtn.BackgroundColor3 = Color3.fromRGB(30, 130, 90)
+importBtn.Text = "IMPORT PRESET"
+importBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+importBtn.Font = Enum.Font.GothamBold
+importBtn.TextSize = 10
+importBtn.Parent = presetBtnRow
+Instance.new("UICorner", importBtn).CornerRadius = UDim.new(0, 6)
+
+exportBtn.MouseButton1Click:Connect(function()
+    local code = System.ExportPreset()
+    presetBox.Text = code
+    if setclipboard then
+        pcall(setclipboard, code)
+    end
+end)
+
+importBtn.MouseButton1Click:Connect(function()
+    local ok = System.ImportPreset(presetBox.Text)
+    presetBox.Text = ok and "Preset Imported Successfully!" or "Invalid SRV9 Preset Code!"
+end)
+
+local privacyPage = UI.CreatePage("Privacy")
+UI.AddSection(privacyPage, "RING SYNC & VISIBILITY")
+UI.AddToggle(privacyPage, "Enable Ring Sync", function()
+    return V9.State.Privacy.SyncEnabled
+end, function(v)
+    V9.State.Privacy.SyncEnabled = v
+end)
+
+UI.AddToggle(privacyPage, "Hide Local From Others", function()
+    return V9.State.Privacy.HideFromOthers
+end, function(v)
+    V9.State.Privacy.HideFromOthers = v
+end)
+
+local syncNowBtn = Instance.new("TextButton")
+syncNowBtn.Size = UDim2.new(1, -6, 0, 28)
+syncNowBtn.BackgroundColor3 = Color3.fromRGB(0, 130, 175)
+syncNowBtn.Text = "BROADCAST SYNC CONFIG NOW"
+syncNowBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+syncNowBtn.Font = Enum.Font.GothamBold
+syncNowBtn.TextSize = 10
+syncNowBtn.Parent = privacyPage
+Instance.new("UICorner", syncNowBtn).CornerRadius = UDim.new(0, 6)
+syncNowBtn.MouseButton1Click:Connect(function()
+    System.BroadcastSync()
+end)
+
+UI.AddSection(privacyPage, "SYNC WHITELIST (USERNAME OR ID)")
+local userBox = Instance.new("TextBox")
+userBox.Size = UDim2.new(1, -6, 0, 28)
+userBox.BackgroundColor3 = Color3.fromRGB(12, 26, 40)
+userBox.TextColor3 = Color3.fromRGB(235, 248, 255)
+userBox.PlaceholderText = "Enter Username or UserId..."
+userBox.Text = ""
+userBox.Font = Enum.Font.Gotham
+userBox.TextSize = 11
+userBox.Parent = privacyPage
+Instance.new("UICorner", userBox).CornerRadius = UDim.new(0, 6)
+
+local wlRow = Instance.new("Frame")
+wlRow.Size = UDim2.new(1, -6, 0, 28)
+wlRow.BackgroundTransparency = 1
+wlRow.Parent = privacyPage
+
+local addWlBtn = Instance.new("TextButton")
+addWlBtn.Size = UDim2.new(0.48, 0, 1, 0)
+addWlBtn.BackgroundColor3 = Color3.fromRGB(30, 130, 90)
+addWlBtn.Text = "ALLOW USER"
+addWlBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+addWlBtn.Font = Enum.Font.GothamBold
+addWlBtn.TextSize = 10
+addWlBtn.Parent = wlRow
+Instance.new("UICorner", addWlBtn).CornerRadius = UDim.new(0, 6)
+
+local clearWlBtn = Instance.new("TextButton")
+clearWlBtn.Size = UDim2.new(0.48, 0, 1, 0)
+clearWlBtn.Position = UDim2.new(0.52, 0, 0, 0)
+clearWlBtn.BackgroundColor3 = Color3.fromRGB(160, 50, 50)
+clearWlBtn.Text = "CLEAR WHITELIST"
+clearWlBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+clearWlBtn.Font = Enum.Font.GothamBold
+clearWlBtn.TextSize = 10
+clearWlBtn.Parent = wlRow
+Instance.new("UICorner", clearWlBtn).CornerRadius = UDim.new(0, 6)
+
+local wlStatus = Instance.new("TextLabel")
+wlStatus.Size = UDim2.new(1, -6, 0, 24)
+wlStatus.BackgroundTransparency = 1
+wlStatus.TextColor3 = Color3.fromRGB(180, 230, 255)
+wlStatus.Font = Enum.Font.Code
+wlStatus.TextSize = 10
+wlStatus.Text = "Allowed Users: 0"
+wlStatus.Parent = privacyPage
+
+local function refreshWhitelistCount()
+    local c = 0
+    for _ in pairs(V9.State.Privacy.AllowedUsers) do c = c + 1 end
+    wlStatus.Text = "Allowed Users: " .. c
+end
+
+addWlBtn.MouseButton1Click:Connect(function()
+    local ok = System.AddAllowedUser(userBox.Text)
+    userBox.Text = ok and "" or "User Not Found"
+    refreshWhitelistCount()
+end)
+
+clearWlBtn.MouseButton1Click:Connect(function()
+    table.clear(V9.State.Privacy.AllowedUsers)
+    refreshWhitelistCount()
+end)
+
+local diagPage = UI.CreatePage("Diagnostics")
+UI.AddSection(diagPage, "PERFORMANCE & AUTO QUALITY")
+UI.AddToggle(diagPage, "Auto Quality Scaling", function()
+    return V9.State.Performance.AutoQuality
+end, function(v)
+    V9.State.Performance.AutoQuality = v
+end)
+
+UI.AddSelector(diagPage, "Quality Level", {"Ultra", "Medium", "Low"}, function()
+    return V9.State.Performance.QualityLevel
+end, function(v)
+    V9.State.Performance.QualityLevel = v
+end)
+
+UI.AddStepper(diagPage, "Target Min FPS", 15, 120, 5, function()
+    return V9.State.Performance.TargetFPS
+end, function(v)
+    V9.State.Performance.TargetFPS = v
+end)
+
+UI.AddSection(diagPage, "LIVE SYSTEM TELEMETRY")
+local diagCard = Instance.new("TextLabel")
+diagCard.Size = UDim2.new(1, -6, 0, 76)
+diagCard.BackgroundColor3 = Color3.fromRGB(14, 30, 45)
+diagCard.TextColor3 = Color3.fromRGB(160, 240, 255)
+diagCard.Font = Enum.Font.Code
+diagCard.TextSize = 11
+diagCard.TextXAlignment = Enum.TextXAlignment.Left
+diagCard.Text = " Loading Telemetry..."
+diagCard.Parent = diagPage
+Instance.new("UICorner", diagCard).CornerRadius = UDim.new(0, 6)
+
+local cleanupBtn = Instance.new("TextButton")
+cleanupBtn.Size = UDim2.new(1, -6, 0, 28)
+cleanupBtn.BackgroundColor3 = Color3.fromRGB(0, 120, 165)
+cleanupBtn.Text = "FORCE CLEANUP & RESCAN PARTS"
+cleanupBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+cleanupBtn.Font = Enum.Font.GothamBold
+cleanupBtn.TextSize = 10
+cleanupBtn.Parent = diagPage
+Instance.new("UICorner", cleanupBtn).CornerRadius = UDim.new(0, 6)
+cleanupBtn.MouseButton1Click:Connect(function()
+    System.ForceCleanup()
+end)
+
+UI.SwitchTab("Home")
+UI.RefreshTheme()
+
+local lastUiTick = 0
+V9.TrackConnection(RunService.Heartbeat:Connect(function()
+    if tick() - lastUiTick < 0.25 then return end
+    lastUiTick = tick()
+
+    local st = V9.State
+    local dg = st.Diagnostics
+    local powerStr = st.MasterEnabled and "ACTIVE" or "STANDBY"
+    if st.PreviewActive then
+        powerStr = "PREVIEWING"
+    end
+
+    if UI.HomeStatusLabel then
+        UI.HomeStatusLabel.Text = string.format(
+            "State: %s | Mode: %s | Quality: %s\nLocal: %s | Global: %s | Controlled: %d",
+            powerStr,
+            st.Mode,
+            st.Performance.QualityLevel,
+            st.Profiles.Local.Style,
+            st.Profiles.Global.Style,
+            dg.ActiveControlled
+        )
+    end
+
+    if diagCard then
+        diagCard.Text = string.format(
+            "  Client FPS      : %d FPS\n  Server Ping     : %d ms\n  Tracked Parts   : %d\n  Active Orbiting : %d\n  Quality Tier    : %s",
+            dg.FPS,
+            dg.Ping,
+            dg.TrackedParts,
+            dg.ActiveControlled,
+            st.Performance.QualityLevel
+        )
+    end
+end))
