@@ -1,0 +1,1080 @@
+--==================================================
+-- SUPER RING V8 - BLUE ICE ULTIMATE (REWORKED)
+-- Unified LocalScript - Roblox Studio
+--==================================================
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+--==================================================
+-- CLEANUP OLD INSTANCES
+--==================================================
+
+local CONFIG_ATTRIBUTE = "SuperRingV8_SessionConfig"
+local GUI_NAME = "SuperRingV8"
+local RING_FOLDER_NAME = "SuperRingV8_RingVisual"
+
+local oldGui = PlayerGui:FindFirstChild(GUI_NAME)
+if oldGui then
+	oldGui:Destroy()
+end
+
+local oldRing = workspace:FindFirstChild(RING_FOLDER_NAME)
+if oldRing then
+	oldRing:Destroy()
+end
+
+--==================================================
+-- THEME
+--==================================================
+
+local Theme = {
+	Background = Color3.fromRGB(9, 17, 29),
+	Panel = Color3.fromRGB(16, 31, 48),
+	Card = Color3.fromRGB(23, 48, 70),
+	Accent = Color3.fromRGB(80, 200, 255),
+	AccentDark = Color3.fromRGB(34, 116, 170),
+	Text = Color3.fromRGB(240, 248, 255),
+	Muted = Color3.fromRGB(145, 177, 200),
+	Green = Color3.fromRGB(70, 220, 160),
+	Yellow = Color3.fromRGB(255, 205, 85),
+	Red = Color3.fromRGB(255, 90, 100),
+}
+
+--==================================================
+-- CORE: STATE & SESSION CONFIG
+--==================================================
+
+local DefaultState = {
+	Radius = 50,
+	Height = 100,
+	Speed = 50,
+	RingEnabled = false,
+	EffectsEnabled = true,
+	HideUsername = true,
+	HideDisplayName = true,
+	HideUserId = true,
+	HideAvatar = false,
+}
+
+local State = {
+	Radius = DefaultState.Radius,
+	Height = DefaultState.Height,
+	Speed = DefaultState.Speed,
+	RingEnabled = DefaultState.RingEnabled,
+	EffectsEnabled = DefaultState.EffectsEnabled,
+	CurrentTab = "Home",
+	Minimized = false,
+	CleanedUp = false,
+}
+
+local Privacy = {
+	HideUsername = DefaultState.HideUsername,
+	HideDisplayName = DefaultState.HideDisplayName,
+	HideUserId = DefaultState.HideUserId,
+	HideAvatar = DefaultState.HideAvatar,
+}
+
+local Diagnostics = {
+	FPS = 60,
+	FrameTimeMs = 16.6,
+	LastError = "None",
+	HealthStatus = "OK",
+	RingSegments = 0,
+}
+
+local function SaveSessionConfig()
+	local payload = {
+		Radius = State.Radius,
+		Height = State.Height,
+		Speed = State.Speed,
+		RingEnabled = State.RingEnabled,
+		EffectsEnabled = State.EffectsEnabled,
+		HideUsername = Privacy.HideUsername,
+		HideDisplayName = Privacy.HideDisplayName,
+		HideUserId = Privacy.HideUserId,
+		HideAvatar = Privacy.HideAvatar,
+	}
+
+	local ok, encoded = pcall(function()
+		return HttpService:JSONEncode(payload)
+	end)
+
+	if ok then
+		Player:SetAttribute(CONFIG_ATTRIBUTE, encoded)
+	else
+		Diagnostics.LastError = "Config encode failed"
+	end
+end
+
+local function LoadSessionConfig()
+	local raw = Player:GetAttribute(CONFIG_ATTRIBUTE)
+	if type(raw) ~= "string" or raw == "" then
+		return
+	end
+
+	local ok, decoded = pcall(function()
+		return HttpService:JSONDecode(raw)
+	end)
+
+	if ok and type(decoded) == "table" then
+		State.Radius = tonumber(decoded.Radius) or DefaultState.Radius
+		State.Height = tonumber(decoded.Height) or DefaultState.Height
+		State.Speed = tonumber(decoded.Speed) or DefaultState.Speed
+		State.RingEnabled = decoded.RingEnabled == true
+		State.EffectsEnabled = decoded.EffectsEnabled ~= false
+		Privacy.HideUsername = decoded.HideUsername ~= false
+		Privacy.HideDisplayName = decoded.HideDisplayName ~= false
+		Privacy.HideUserId = decoded.HideUserId ~= false
+		Privacy.HideAvatar = decoded.HideAvatar == true
+	else
+		Diagnostics.LastError = "Config decode failed"
+	end
+end
+
+LoadSessionConfig()
+
+--==================================================
+-- STABILITY: CONNECTION MANAGER
+--==================================================
+
+local Connections = {}
+local CameraConnection = nil
+
+local function RegisterConnection(conn)
+	if conn then
+		table.insert(Connections, conn)
+	end
+	return conn
+end
+
+--==================================================
+-- UI HELPERS
+--==================================================
+
+local function Create(className, properties, parent)
+	local object = Instance.new(className)
+	for prop, value in pairs(properties) do
+		object[prop] = value
+	end
+	object.Parent = parent
+	return object
+end
+
+local function AddCorner(parent, radius)
+	return Create("UICorner", {
+		CornerRadius = UDim.new(0, radius),
+	}, parent)
+end
+
+local function AddStroke(parent, color, transparency)
+	return Create("UIStroke", {
+		Color = color,
+		Thickness = 1,
+		Transparency = transparency or 0.4,
+	}, parent)
+end
+
+local function AddLabel(parent, text, size, position, fontSize)
+	return Create("TextLabel", {
+		BackgroundTransparency = 1,
+		Size = size,
+		Position = position,
+		Text = text,
+		TextColor3 = Theme.Text,
+		TextSize = fontSize or 14,
+		Font = Enum.Font.GothamMedium,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Center,
+		TextTruncate = Enum.TextTruncate.AtEnd,
+	}, parent)
+end
+
+local function AddButton(parent, text, size, position)
+	local button = Create("TextButton", {
+		Size = size,
+		Position = position,
+		BackgroundColor3 = Theme.Card,
+		Text = text,
+		TextColor3 = Theme.Text,
+		TextSize = 13,
+		Font = Enum.Font.GothamBold,
+		AutoButtonColor = false,
+		BorderSizePixel = 0,
+	}, parent)
+
+	AddCorner(button, 9)
+	return button
+end
+
+local function BindHoverEffect(button, getBaseColor)
+	RegisterConnection(button.MouseEnter:Connect(function()
+		if State.EffectsEnabled then
+			TweenService:Create(button, TweenInfo.new(0.15), {
+				BackgroundColor3 = Theme.AccentDark,
+			}):Play()
+		else
+			button.BackgroundColor3 = Theme.AccentDark
+		end
+	end))
+
+	RegisterConnection(button.MouseLeave:Connect(function()
+		local base = getBaseColor and getBaseColor() or Theme.Card
+		if State.EffectsEnabled then
+			TweenService:Create(button, TweenInfo.new(0.15), {
+				BackgroundColor3 = base,
+			}):Play()
+		else
+			button.BackgroundColor3 = base
+		end
+	end))
+end
+
+--==================================================
+-- GUI ROOT & MAIN PANEL
+--==================================================
+
+local GUI = Instance.new("ScreenGui")
+GUI.Name = GUI_NAME
+GUI.ResetOnSpawn = false
+GUI.IgnoreGuiInset = false
+GUI.DisplayOrder = 20
+GUI.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+GUI.Parent = PlayerGui
+
+local MainPanel = Create("Frame", {
+	Name = "MainPanel",
+	Size = UDim2.fromOffset(330, 430),
+	Position = UDim2.new(0.5, -165, 0.5, -215),
+	BackgroundColor3 = Theme.Background,
+	BorderSizePixel = 0,
+	ClipsDescendants = true,
+}, GUI)
+
+AddCorner(MainPanel, 17)
+AddStroke(MainPanel, Theme.Accent, 0.25)
+
+local PanelScale = Create("UIScale", {
+	Scale = 1,
+}, MainPanel)
+
+local function UpdateScale()
+	local camera = workspace.CurrentCamera
+	if not camera then
+		return
+	end
+	local viewport = camera.ViewportSize
+	PanelScale.Scale = math.clamp(
+		math.min(viewport.X / 390, viewport.Y / 480),
+		0.72,
+		1
+	)
+end
+
+local function ConnectCamera()
+	if CameraConnection and CameraConnection.Connected then
+		CameraConnection:Disconnect()
+	end
+	local camera = workspace.CurrentCamera
+	if camera then
+		CameraConnection = camera:GetPropertyChangedSignal("ViewportSize"):Connect(UpdateScale)
+	end
+	UpdateScale()
+end
+
+ConnectCamera()
+RegisterConnection(workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(ConnectCamera))
+
+--==================================================
+-- HEADER
+--==================================================
+
+local Header = Create("Frame", {
+	Name = "Header",
+	Size = UDim2.new(1, 0, 0, 58),
+	BackgroundColor3 = Theme.Panel,
+	BorderSizePixel = 0,
+	Active = true,
+}, MainPanel)
+
+local Logo = Create("TextButton", {
+	Name = "LogoButton",
+	Size = UDim2.fromOffset(42, 42),
+	Position = UDim2.fromOffset(10, 8),
+	BackgroundColor3 = Theme.Card,
+	Text = "❄",
+	TextSize = 26,
+	TextColor3 = Theme.Accent,
+	Font = Enum.Font.GothamBold,
+	AutoButtonColor = false,
+	BorderSizePixel = 0,
+}, Header)
+AddCorner(Logo, 10)
+BindHoverEffect(Logo)
+
+AddLabel(Header, "SUPER RING V8", UDim2.fromOffset(180, 23), UDim2.fromOffset(60, 7), 16)
+
+local Subtitle = AddLabel(Header, "BLUE ICE ULTIMATE", UDim2.fromOffset(180, 17), UDim2.fromOffset(60, 30), 10)
+Subtitle.TextColor3 = Theme.Accent
+
+local MinimizeButton = AddButton(Header, "−", UDim2.fromOffset(34, 34), UDim2.new(1, -44, 0, 12))
+MinimizeButton.TextSize = 22
+BindHoverEffect(MinimizeButton)
+
+--==================================================
+-- PLAYER PROFILE
+--==================================================
+
+local Profile = Create("Frame", {
+	Name = "Profile",
+	Size = UDim2.new(1, -20, 0, 88),
+	Position = UDim2.fromOffset(10, 66),
+	BackgroundColor3 = Theme.Panel,
+	BorderSizePixel = 0,
+}, MainPanel)
+AddCorner(Profile, 12)
+
+local AvatarImage = Create("ImageLabel", {
+	Name = "Avatar",
+	Size = UDim2.fromOffset(62, 62),
+	Position = UDim2.fromOffset(10, 13),
+	BackgroundColor3 = Theme.Card,
+	Image = "",
+	ScaleType = Enum.ScaleType.Crop,
+}, Profile)
+AddCorner(AvatarImage, 12)
+AddStroke(AvatarImage, Theme.Accent, 0.2)
+
+local UsernameLabel = AddLabel(Profile, Player.DisplayName, UDim2.new(1, -95, 0, 22), UDim2.fromOffset(83, 12), 15)
+local AccountLabel = AddLabel(Profile, "@" .. Player.Name, UDim2.new(1, -95, 0, 17), UDim2.fromOffset(83, 36), 11)
+AccountLabel.TextColor3 = Theme.Muted
+
+local UserIdLabel = AddLabel(Profile, "ID: " .. tostring(Player.UserId), UDim2.new(1, -95, 0, 16), UDim2.fromOffset(83, 56), 10)
+UserIdLabel.TextColor3 = Theme.Muted
+
+--==================================================
+-- TAB BAR & PAGE CONTAINER
+--==================================================
+
+local TabBar = Create("Frame", {
+	Name = "TabBar",
+	Size = UDim2.new(1, -20, 0, 38),
+	Position = UDim2.fromOffset(10, 162),
+	BackgroundColor3 = Theme.Panel,
+	BorderSizePixel = 0,
+}, MainPanel)
+AddCorner(TabBar, 10)
+
+Create("UIListLayout", {
+	FillDirection = Enum.FillDirection.Horizontal,
+	HorizontalAlignment = Enum.HorizontalAlignment.Center,
+	VerticalAlignment = Enum.VerticalAlignment.Center,
+	Padding = UDim.new(0, 4),
+}, TabBar)
+
+local Content = Create("Frame", {
+	Name = "Content",
+	Size = UDim2.new(1, -20, 1, -218),
+	Position = UDim2.fromOffset(10, 208),
+	BackgroundTransparency = 1,
+}, MainPanel)
+
+local Pages = {}
+
+local function CreatePage(name)
+	local page = Create("ScrollingFrame", {
+		Name = name,
+		Size = UDim2.fromScale(1, 1),
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		ScrollBarThickness = 3,
+		ScrollBarImageColor3 = Theme.Accent,
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		Visible = false,
+	}, Content)
+
+	Create("UIListLayout", {
+		Padding = UDim.new(0, 9),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+	}, page)
+
+	Pages[name] = page
+	return page
+end
+
+local HomePage = CreatePage("Home")
+local ControlPage = CreatePage("Control")
+local SettingsPage = CreatePage("Settings")
+local SystemPage = CreatePage("System")
+
+local function CreateCard(parent, height)
+	local frame = Create("Frame", {
+		Size = UDim2.new(1, 0, 0, height),
+		BackgroundColor3 = Theme.Panel,
+		BorderSizePixel = 0,
+	}, parent)
+	AddCorner(frame, 11)
+	return frame
+end
+
+--==================================================
+-- HOME PAGE
+--==================================================
+
+local WelcomeCard = CreateCard(HomePage, 76)
+AddLabel(WelcomeCard, "WELCOME BACK", UDim2.new(1, -20, 0, 18), UDim2.fromOffset(12, 10), 11).TextColor3 = Theme.Muted
+local WelcomeText = AddLabel(WelcomeCard, "Player", UDim2.new(1, -20, 0, 28), UDim2.fromOffset(12, 32), 18)
+WelcomeText.TextColor3 = Theme.Accent
+
+local StatusCard = CreateCard(HomePage, 76)
+AddLabel(StatusCard, "INTERFACE & RING STATUS", UDim2.new(1, -20, 0, 18), UDim2.fromOffset(12, 10), 11).TextColor3 = Theme.Muted
+local StatusLabel = AddLabel(StatusCard, "● INITIALIZING...", UDim2.new(1, -20, 0, 24), UDim2.fromOffset(12, 34), 14)
+StatusLabel.TextColor3 = Theme.Green
+
+local VersionCard = CreateCard(HomePage, 62)
+AddLabel(VersionCard, "SUPER RING V8", UDim2.new(1, -20, 0, 20), UDim2.fromOffset(12, 8), 14)
+local VersionText = AddLabel(VersionCard, "Blue Ice • Reworked Stability Edition", UDim2.new(1, -20, 0, 18), UDim2.fromOffset(12, 32), 11)
+VersionText.TextColor3 = Theme.Muted
+
+--==================================================
+-- RING VISUAL (3D BLUE ICE RING)
+--==================================================
+
+local SEGMENT_COUNT = 28
+local RingModel = Create("Model", {
+	Name = RING_FOLDER_NAME,
+}, workspace)
+
+local RingCenterPart = Create("Part", {
+	Name = "RingAnchor",
+	Size = Vector3.new(1, 1, 1),
+	Anchored = true,
+	CanCollide = false,
+	CanQuery = false,
+	CanTouch = false,
+	CastShadow = false,
+	Transparency = 1,
+}, RingModel)
+
+local RingLight = Create("PointLight", {
+	Color = Theme.Accent,
+	Range = 22,
+	Brightness = 1.6,
+	Enabled = false,
+}, RingCenterPart)
+
+local RingParticles = Create("ParticleEmitter", {
+	Color = ColorSequence.new(Theme.Accent, Theme.Text),
+	Size = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.35),
+		NumberSequenceKeypoint.new(1, 0),
+	}),
+	Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.2),
+		NumberSequenceKeypoint.new(1, 1),
+	}),
+	Lifetime = NumberRange.new(0.8, 1.4),
+	Rate = 18,
+	Speed = NumberRange.new(1, 3),
+	SpreadAngle = Vector2.new(180, 30),
+	Enabled = false,
+}, RingCenterPart)
+
+local RingSegments = {}
+for i = 1, SEGMENT_COUNT do
+	local seg = Create("Part", {
+		Name = "IceSegment_" .. i,
+		Size = Vector3.new(1.5, 0.35, 0.55),
+		Material = Enum.Material.Neon,
+		Color = (i % 2 == 0) and Theme.Accent or Color3.fromRGB(160, 230, 255),
+		Transparency = 0.2,
+		Anchored = true,
+		CanCollide = false,
+		CanQuery = false,
+		CanTouch = false,
+		CastShadow = false,
+	}, RingModel)
+
+	-- Hide underground until enabled
+	seg.CFrame = CFrame.new(0, -5000, 0)
+	table.insert(RingSegments, seg)
+end
+Diagnostics.RingSegments = #RingSegments
+
+local currentAngle = 0
+
+local function SetRingVisibility(visible)
+	for _, seg in ipairs(RingSegments) do
+		if seg and seg.Parent then
+			seg.Transparency = visible and 0.2 or 1
+			if not visible then
+				seg.CFrame = CFrame.new(0, -5000, 0)
+			end
+		end
+	end
+	RingLight.Enabled = visible and State.EffectsEnabled
+	RingParticles.Enabled = visible and State.EffectsEnabled
+end
+
+local function UpdateRingEffects()
+	RingLight.Enabled = State.RingEnabled and State.EffectsEnabled
+	RingParticles.Enabled = State.RingEnabled and State.EffectsEnabled
+end
+
+local function GetRootPart()
+	local char = Player.Character
+	if not char then
+		return nil
+	end
+	return char:FindFirstChild("HumanoidRootPart")
+end
+
+--==================================================
+-- CONTROL PAGE (TOGGLE + SLIDERS)
+--==================================================
+
+local RingToggleCard = CreateCard(ControlPage, 54)
+local RingToggleBtn = AddButton(RingToggleCard, "BLUE ICE RING : OFF", UDim2.new(1, -20, 0, 38), UDim2.fromOffset(10, 8))
+
+local function RefreshRingToggleUI()
+	RingToggleBtn.Text = "BLUE ICE RING : " .. (State.RingEnabled and "ON" or "OFF")
+	RingToggleBtn.TextColor3 = State.RingEnabled and Theme.Green or Theme.Muted
+	RingToggleBtn.BackgroundColor3 = Theme.Card
+	SetRingVisibility(State.RingEnabled)
+	StatusLabel.Text = State.RingEnabled and "● RING ACTIVE" or "● V8 GUI READY"
+	StatusLabel.TextColor3 = State.RingEnabled and Theme.Accent or Theme.Green
+end
+
+BindHoverEffect(RingToggleBtn, function()
+	return Theme.Card
+end)
+
+RegisterConnection(RingToggleBtn.Activated:Connect(function()
+	State.RingEnabled = not State.RingEnabled
+	RefreshRingToggleUI()
+	SaveSessionConfig()
+end))
+
+local SliderUpdaters = {}
+
+local function MakeSlider(parent, title, minValue, maxValue, stateKey)
+	local Frame = CreateCard(parent, 78)
+
+	AddLabel(Frame, title, UDim2.new(0.7, 0, 0, 22), UDim2.fromOffset(12, 7), 13)
+
+	local ValueLabel = AddLabel(Frame, tostring(State[stateKey]), UDim2.fromOffset(65, 22), UDim2.new(1, -77, 0, 7), 13)
+	ValueLabel.TextColor3 = Theme.Accent
+	ValueLabel.TextXAlignment = Enum.TextXAlignment.Right
+
+	local Track = Create("Frame", {
+		Size = UDim2.new(1, -24, 0, 7),
+		Position = UDim2.fromOffset(12, 48),
+		BackgroundColor3 = Theme.Card,
+		BorderSizePixel = 0,
+	}, Frame)
+	AddCorner(Track, 10)
+
+	local Fill = Create("Frame", {
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = Theme.Accent,
+		BorderSizePixel = 0,
+	}, Track)
+	AddCorner(Fill, 10)
+
+	local Knob = Create("Frame", {
+		Size = UDim2.fromOffset(15, 15),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(0, 0, 0.5, 0),
+		BackgroundColor3 = Theme.Text,
+		BorderSizePixel = 0,
+	}, Track)
+	AddCorner(Knob, 20)
+	AddStroke(Knob, Theme.Accent, 0)
+
+	local Hitbox = Create("TextButton", {
+		Size = UDim2.new(1, 0, 0, 32),
+		Position = UDim2.fromOffset(0, -12),
+		BackgroundTransparency = 1,
+		Text = "",
+		AutoButtonColor = false,
+	}, Track)
+
+	local function ApplyVisual(value)
+		local clamped = math.clamp(value, minValue, maxValue)
+		local percent = (clamped - minValue) / (maxValue - minValue)
+		State[stateKey] = clamped
+		Fill.Size = UDim2.fromScale(percent, 1)
+		Knob.Position = UDim2.new(percent, 0, 0.5, 0)
+		ValueLabel.Text = tostring(clamped)
+	end
+
+	ApplyVisual(State[stateKey])
+	SliderUpdaters[stateKey] = ApplyVisual
+
+	local sliderDragging = false
+
+	local function UpdateFromX(x)
+		if Track.AbsoluteSize.X <= 0 then
+			return
+		end
+		local percent = math.clamp((x - Track.AbsolutePosition.X) / Track.AbsoluteSize.X, 0, 1)
+		local value = math.floor(minValue + (maxValue - minValue) * percent + 0.5)
+		ApplyVisual(value)
+	end
+
+	RegisterConnection(Hitbox.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			sliderDragging = true
+			UpdateFromX(input.Position.X)
+		end
+	end))
+
+	RegisterConnection(UserInputService.InputChanged:Connect(function(input)
+		if sliderDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+			UpdateFromX(input.Position.X)
+		end
+	end))
+
+	RegisterConnection(UserInputService.InputEnded:Connect(function(input)
+		if sliderDragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+			sliderDragging = false
+			SaveSessionConfig()
+		end
+	end))
+end
+
+MakeSlider(ControlPage, "ORBIT RADIUS", 5, 100, "Radius")
+MakeSlider(ControlPage, "RING HEIGHT", 0, 200, "Height")
+MakeSlider(ControlPage, "ROTATION SPEED", 1, 100, "Speed")
+
+--==================================================
+-- SETTINGS PAGE (PRIVACY + EFFECTS + RESET)
+--==================================================
+
+local PrivacyCard = CreateCard(SettingsPage, 214)
+AddLabel(PrivacyCard, "PRIVACY MODE", UDim2.new(1, -20, 0, 24), UDim2.fromOffset(12, 8), 14)
+
+local function RefreshPrivacy()
+	UsernameLabel.Text = Privacy.HideDisplayName and "Anonymous" or Player.DisplayName
+	AccountLabel.Text = Privacy.HideUsername and "@Hidden" or ("@" .. Player.Name)
+	UserIdLabel.Text = Privacy.HideUserId and "ID: ••••••••" or ("ID: " .. tostring(Player.UserId))
+	WelcomeText.Text = Privacy.HideDisplayName and "Player" or Player.DisplayName
+	AvatarImage.Visible = not Privacy.HideAvatar
+end
+
+local PrivacyUpdaters = {}
+
+local function AddPrivacyToggle(title, key, y)
+	local Button = AddButton(PrivacyCard, "", UDim2.new(1, -24, 0, 34), UDim2.fromOffset(12, y))
+	Button.Font = Enum.Font.GothamMedium
+	Button.TextSize = 12
+
+	local function Update()
+		Button.Text = title .. "  :  " .. (Privacy[key] and "ON" or "OFF")
+		Button.TextColor3 = Privacy[key] and Theme.Accent or Theme.Muted
+	end
+
+	Update()
+	PrivacyUpdaters[key] = Update
+	BindHoverEffect(Button)
+
+	RegisterConnection(Button.Activated:Connect(function()
+		Privacy[key] = not Privacy[key]
+		Update()
+		RefreshPrivacy()
+		SaveSessionConfig()
+	end))
+end
+
+AddPrivacyToggle("HIDE USERNAME", "HideUsername", 40)
+AddPrivacyToggle("HIDE DISPLAY NAME", "HideDisplayName", 80)
+AddPrivacyToggle("HIDE USER ID", "HideUserId", 120)
+AddPrivacyToggle("HIDE AVATAR", "HideAvatar", 160)
+
+local EffectsCard = CreateCard(SettingsPage, 102)
+AddLabel(EffectsCard, "SESSION & EFFECTS", UDim2.new(1, -20, 0, 24), UDim2.fromOffset(12, 8), 14)
+
+local EffectsToggleBtn = AddButton(EffectsCard, "", UDim2.new(1, -24, 0, 32), UDim2.fromOffset(12, 34))
+EffectsToggleBtn.TextSize = 12
+
+local function RefreshEffectsUI()
+	EffectsToggleBtn.Text = "ICE EFFECTS  :  " .. (State.EffectsEnabled and "ON" or "OFF")
+	EffectsToggleBtn.TextColor3 = State.EffectsEnabled and Theme.Accent or Theme.Muted
+	UpdateRingEffects()
+end
+
+RefreshEffectsUI()
+BindHoverEffect(EffectsToggleBtn)
+
+RegisterConnection(EffectsToggleBtn.Activated:Connect(function()
+	State.EffectsEnabled = not State.EffectsEnabled
+	RefreshEffectsUI()
+	SaveSessionConfig()
+end))
+
+local ResetConfigBtn = AddButton(EffectsCard, "RESET SESSION CONFIG", UDim2.new(1, -24, 0, 26), UDim2.fromOffset(12, 70))
+ResetConfigBtn.TextSize = 11
+ResetConfigBtn.TextColor3 = Theme.Yellow
+BindHoverEffect(ResetConfigBtn)
+
+--==================================================
+-- SYSTEM / DIAGNOSTICS PAGE
+--==================================================
+
+local DiagCard = CreateCard(SystemPage, 136)
+AddLabel(DiagCard, "SYSTEM DIAGNOSTICS", UDim2.new(1, -20, 0, 22), UDim2.fromOffset(12, 8), 14)
+
+local DiagFpsLabel = AddLabel(DiagCard, "FPS: 60 | Frame: 16.6 ms", UDim2.new(1, -24, 0, 18), UDim2.fromOffset(12, 34), 12)
+local DiagCharLabel = AddLabel(DiagCard, "Character: Checking...", UDim2.new(1, -24, 0, 18), UDim2.fromOffset(12, 54), 12)
+local DiagConnLabel = AddLabel(DiagCard, "Connections: 0 | Segments: 28", UDim2.new(1, -24, 0, 18), UDim2.fromOffset(12, 74), 12)
+local DiagErrLabel = AddLabel(DiagCard, "Health: OK (No Errors)", UDim2.new(1, -24, 0, 18), UDim2.fromOffset(12, 94), 12)
+DiagErrLabel.TextColor3 = Theme.Green
+
+local ActionCard = CreateCard(SystemPage, 84)
+local SelfTestBtn = AddButton(ActionCard, "RUN DIAGNOSTIC CHECK", UDim2.new(1, -24, 0, 32), UDim2.fromOffset(12, 8))
+SelfTestBtn.TextSize = 12
+BindHoverEffect(SelfTestBtn)
+
+local UnloadBtn = AddButton(ActionCard, "UNLOAD & CLEANUP GUI", UDim2.new(1, -24, 0, 30), UDim2.fromOffset(12, 46))
+UnloadBtn.TextSize = 11
+UnloadBtn.TextColor3 = Theme.Red
+BindHoverEffect(UnloadBtn)
+
+local function RunDiagnosticCheck()
+	local issues = {}
+	if not GUI or not GUI.Parent then
+		table.insert(issues, "GUI missing")
+	end
+	if not workspace.CurrentCamera then
+		table.insert(issues, "No Camera")
+	end
+	if not GetRootPart() then
+		table.insert(issues, "No HumanoidRootPart")
+	end
+	if #RingSegments ~= SEGMENT_COUNT then
+		table.insert(issues, "Ring segments mismatch")
+	end
+
+	if #issues == 0 and Diagnostics.LastError == "None" then
+		Diagnostics.HealthStatus = "OK (All systems nominal)"
+		DiagErrLabel.TextColor3 = Theme.Green
+	else
+		local msg = (#issues > 0) and table.concat(issues, ", ") or Diagnostics.LastError
+		Diagnostics.HealthStatus = "Warn: " .. msg
+		DiagErrLabel.TextColor3 = Theme.Yellow
+	end
+	DiagErrLabel.Text = "Health: " .. Diagnostics.HealthStatus
+end
+
+RegisterConnection(SelfTestBtn.Activated:Connect(RunDiagnosticCheck))
+
+--==================================================
+-- RESET CONFIG HANDLER
+--==================================================
+
+RegisterConnection(ResetConfigBtn.Activated:Connect(function()
+	State.Radius = DefaultState.Radius
+	State.Height = DefaultState.Height
+	State.Speed = DefaultState.Speed
+	State.RingEnabled = DefaultState.RingEnabled
+	State.EffectsEnabled = DefaultState.EffectsEnabled
+
+	Privacy.HideUsername = DefaultState.HideUsername
+	Privacy.HideDisplayName = DefaultState.HideDisplayName
+	Privacy.HideUserId = DefaultState.HideUserId
+	Privacy.HideAvatar = DefaultState.HideAvatar
+
+	for key, updater in pairs(SliderUpdaters) do
+		updater(State[key])
+	end
+	for _, updater in pairs(PrivacyUpdaters) do
+		updater()
+	end
+
+	RefreshPrivacy()
+	RefreshRingToggleUI()
+	RefreshEffectsUI()
+	SaveSessionConfig()
+end))
+
+--==================================================
+-- TAB NAVIGATION
+--==================================================
+
+local TabButtons = {}
+
+local function ShowTab(name)
+	State.CurrentTab = name
+
+	for tabName, page in pairs(Pages) do
+		page.Visible = (tabName == name)
+	end
+
+	for tabName, button in pairs(TabButtons) do
+		local selected = (tabName == name)
+		button.BackgroundColor3 = selected and Theme.Card or Theme.Panel
+		button.TextColor3 = selected and Theme.Accent or Theme.Muted
+	end
+end
+
+for _, name in ipairs({ "Home", "Control", "Settings", "System" }) do
+	local Button = Create("TextButton", {
+		Name = name,
+		Size = UDim2.new(0.25, -4, 0, 30),
+		BackgroundColor3 = Theme.Panel,
+		Text = name,
+		TextColor3 = Theme.Muted,
+		TextSize = 11,
+		Font = Enum.Font.GothamBold,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+	}, TabBar)
+	AddCorner(Button, 8)
+	TabButtons[name] = Button
+
+	BindHoverEffect(Button, function()
+		return (State.CurrentTab == name) and Theme.Card or Theme.Panel
+	end)
+
+	RegisterConnection(Button.Activated:Connect(function()
+		ShowTab(name)
+	end))
+end
+
+ShowTab("Home")
+
+--==================================================
+-- DRAG, MINIMIZE & FLOATING OPEN BUTTON
+--==================================================
+
+local panelDragging = false
+local dragStart = nil
+local startPosition = nil
+
+RegisterConnection(Header.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		panelDragging = true
+		dragStart = input.Position
+		startPosition = MainPanel.Position
+	end
+end))
+
+RegisterConnection(UserInputService.InputChanged:Connect(function(input)
+	if panelDragging and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+		local scale = math.max(PanelScale.Scale, 0.1)
+		local delta = (input.Position - dragStart) / scale
+		MainPanel.Position = UDim2.new(
+			startPosition.X.Scale,
+			startPosition.X.Offset + delta.X,
+			startPosition.Y.Scale,
+			startPosition.Y.Offset + delta.Y
+		)
+	end
+end))
+
+RegisterConnection(UserInputService.InputEnded:Connect(function(input)
+	if panelDragging and (input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch) then
+		panelDragging = false
+	end
+end))
+
+local originalSize = UDim2.fromOffset(330, 430)
+local minimizedSize = UDim2.fromOffset(330, 58)
+
+RegisterConnection(MinimizeButton.Activated:Connect(function()
+	State.Minimized = not State.Minimized
+	local targetSize = State.Minimized and minimizedSize or originalSize
+
+	if State.EffectsEnabled then
+		TweenService:Create(
+			MainPanel,
+			TweenInfo.new(0.25, Enum.EasingStyle.Quart, Enum.EasingDirection.Out),
+			{ Size = targetSize }
+		):Play()
+	else
+		MainPanel.Size = targetSize
+	end
+
+	Content.Visible = not State.Minimized
+	Profile.Visible = not State.Minimized
+	TabBar.Visible = not State.Minimized
+	MinimizeButton.Text = State.Minimized and "+" or "−"
+end))
+
+local OpenButton = Create("TextButton", {
+	Name = "OpenSuperRing",
+	Size = UDim2.fromOffset(52, 52),
+	Position = UDim2.new(1, -70, 0.5, -26),
+	BackgroundColor3 = Theme.Panel,
+	Text = "❄",
+	TextColor3 = Theme.Accent,
+	TextSize = 28,
+	Font = Enum.Font.GothamBold,
+	Visible = false,
+	AutoButtonColor = false,
+	BorderSizePixel = 0,
+}, GUI)
+AddCorner(OpenButton, 16)
+AddStroke(OpenButton, Theme.Accent, 0.2)
+BindHoverEffect(OpenButton, function()
+	return Theme.Panel
+end)
+
+RegisterConnection(Logo.Activated:Connect(function()
+	MainPanel.Visible = false
+	OpenButton.Visible = true
+end))
+
+RegisterConnection(OpenButton.Activated:Connect(function()
+	MainPanel.Visible = true
+	OpenButton.Visible = false
+end))
+
+--==================================================
+-- AVATAR & PROFILE SUPPORT
+--==================================================
+
+local function UpdatePlayerProfile()
+	RefreshPrivacy()
+	task.spawn(function()
+		local success, image = pcall(function()
+			local content = Players:GetUserThumbnailAsync(
+				Player.UserId,
+				Enum.ThumbnailType.HeadShot,
+				Enum.ThumbnailSize.Size420x420
+			)
+			return content
+		end)
+
+		if success and image and AvatarImage.Parent then
+			AvatarImage.Image = image
+		elseif not success then
+			Diagnostics.LastError = "Avatar load failed"
+		end
+	end)
+end
+
+RegisterConnection(Player.CharacterAdded:Connect(function()
+	task.wait(0.5)
+	if not State.CleanedUp then
+		UpdatePlayerProfile()
+	end
+end))
+
+--==================================================
+-- MAIN RENDER LOOP (RING + DIAGNOSTICS)
+--==================================================
+
+local diagTimer = 0
+local fpsAccumulator = 0
+local fpsFrames = 0
+
+RegisterConnection(RunService.RenderStepped:Connect(function(dt)
+	if State.CleanedUp then
+		return
+	end
+
+	-- FPS tracking
+	fpsAccumulator += dt
+	fpsFrames += 1
+	diagTimer += dt
+
+	if diagTimer >= 0.5 then
+		local avgDt = fpsAccumulator / math.max(fpsFrames, 1)
+		Diagnostics.FPS = math.floor(1 / math.max(avgDt, 0.0001) + 0.5)
+		Diagnostics.FrameTimeMs = math.floor(avgDt * 10000) / 10
+
+		if State.CurrentTab == "System" then
+			local hrp = GetRootPart()
+			DiagFpsLabel.Text = string.format("FPS: %d | Frame: %.1f ms", Diagnostics.FPS, Diagnostics.FrameTimeMs)
+			DiagCharLabel.Text = hrp and "Character: Ready (HRP OK)" or "Character: Waiting..."
+			DiagConnLabel.Text = string.format("Connections: %d | Segments: %d", #Connections, #RingSegments)
+		end
+
+		diagTimer = 0
+		fpsAccumulator = 0
+		fpsFrames = 0
+	end
+
+	-- Ring 3D update
+	if not State.RingEnabled then
+		return
+	end
+
+	local hrp = GetRootPart()
+	if not hrp then
+		return
+	end
+
+	-- Map slider values to Roblox studs & angular speed
+	local radiusStuds = math.max(3, State.Radius * 0.35)
+	local heightOffset = (State.Height - 100) * 0.15
+	local angularSpeed = State.Speed * 0.06
+
+	currentAngle = (currentAngle + angularSpeed * dt) % (math.pi * 2)
+
+	local centerPos = hrp.Position + Vector3.new(0, heightOffset, 0)
+	RingCenterPart.CFrame = CFrame.new(centerPos)
+
+	-- Adjust segment width dynamically so the ring stays cohesive
+	local circumference = 2 * math.pi * radiusStuds
+	local segLength = (circumference / SEGMENT_COUNT) * 0.92
+
+	for i, seg in ipairs(RingSegments) do
+		local theta = currentAngle + ((i - 1) / SEGMENT_COUNT) * (math.pi * 2)
+		local offset = Vector3.new(math.cos(theta) * radiusStuds, 0, math.sin(theta) * radiusStuds)
+		local pos = centerPos + offset
+
+		seg.Size = Vector3.new(0.45, 0.35, segLength)
+		seg.CFrame = CFrame.lookAt(pos, centerPos)
+	end
+end))
+
+--==================================================
+-- CLEANUP SYSTEM
+--==================================================
+
+local function Cleanup()
+	if State.CleanedUp then
+		return
+	end
+	State.CleanedUp = true
+
+	for _, connection in ipairs(Connections) do
+		if connection and connection.Connected then
+			connection:Disconnect()
+		end
+	end
+	table.clear(Connections)
+
+	if CameraConnection and CameraConnection.Connected then
+		CameraConnection:Disconnect()
+		CameraConnection = nil
+	end
+
+	if RingModel and RingModel.Parent then
+		RingModel:Destroy()
+	end
+
+	if GUI and GUI.Parent then
+		GUI:Destroy()
+	end
+end
+
+RegisterConnection(UnloadBtn.Activated:Connect(Cleanup))
+RegisterConnection(GUI.Destroying:Connect(Cleanup))
+
+--==================================================
+-- FINAL INITIALIZATION
+--==================================================
+
+UpdatePlayerProfile()
+RefreshRingToggleUI()
+RunDiagnosticCheck()
