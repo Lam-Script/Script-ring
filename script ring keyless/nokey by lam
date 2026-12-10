@@ -1,9 +1,27 @@
+local function CheckIntegrity()
+    local suspicious = false
+    if hookfunction or replaceclosure then
+        if iscclosure and game and game.HttpGet then
+            if not iscclosure(game.HttpGet) then
+                suspicious = true
+            end
+        end
+    end
+    if suspicious then
+        pcall(function()
+            game:GetService("Players").LocalPlayer:Kick("Security Integrity Violation Detected.")
+        end)
+        while true do end
+    end
+end
+CheckIntegrity()
+
 if getgenv().SuperRingV9_Cleanup then
     pcall(getgenv().SuperRingV9_Cleanup)
 end
 
 getgenv().SuperRingV9 = {
-    Version = "9.0",
+    Version = "9.1",
     State = {
         MasterEnabled = false,
         Mode = "Both",
@@ -61,50 +79,6 @@ getgenv().SuperRingV9 = {
             ActiveControlled = 0
         }
     },
-    Themes = {
-        GlacialIce = {
-            Primary = Color3.fromRGB(0, 229, 255),
-            Secondary = Color3.fromRGB(224, 247, 250),
-            Glow = Color3.fromRGB(128, 222, 234),
-            UiBg = Color3.fromRGB(10, 25, 38),
-            UiHeader = Color3.fromRGB(16, 42, 62)
-        },
-        DeepFrost = {
-            Primary = Color3.fromRGB(41, 121, 255),
-            Secondary = Color3.fromRGB(130, 177, 255),
-            Glow = Color3.fromRGB(68, 138, 255),
-            UiBg = Color3.fromRGB(11, 18, 36),
-            UiHeader = Color3.fromRGB(20, 34, 66)
-        },
-        BlizzardWhite = {
-            Primary = Color3.fromRGB(240, 248, 255),
-            Secondary = Color3.fromRGB(176, 224, 230),
-            Glow = Color3.fromRGB(255, 255, 255),
-            UiBg = Color3.fromRGB(22, 32, 42),
-            UiHeader = Color3.fromRGB(36, 52, 68)
-        },
-        AuroraIce = {
-            Primary = Color3.fromRGB(0, 255, 170),
-            Secondary = Color3.fromRGB(0, 212, 255),
-            Glow = Color3.fromRGB(100, 255, 218),
-            UiBg = Color3.fromRGB(10, 30, 32),
-            UiHeader = Color3.fromRGB(18, 50, 54)
-        }
-    },
-    SavedPresets = {
-        Tornado = {
-            Local = { Style = "Multi Orbit", Radius = 14, Height = 6, Speed = 4.5, Direction = 1, RotationAxis = "Y", RingCount = 3, RingSpacing = 3.5 },
-            Global = { Style = "Triple Ring", Radius = 55, Height = 30, Speed = 2.5, Direction = -1, RotationAxis = "Y", RingCount = 3, RingSpacing = 12 }
-        },
-        IceShield = {
-            Local = { Style = "Multi Orbit", Radius = 9, Height = 2, Speed = 2.0, Direction = 1, RotationAxis = "X", RingCount = 4, RingSpacing = 1.5 },
-            Global = { Style = "Single Ring", Radius = 25, Height = 10, Speed = 3.0, Direction = 1, RotationAxis = "Y", RingCount = 1, RingSpacing = 5 }
-        },
-        RoyalHalo = {
-            Local = { Style = "Double Ring", Radius = 12, Height = 8, Speed = 1.8, Direction = 1, RotationAxis = "Z", RingCount = 2, RingSpacing = 3 },
-            Global = { Style = "Vertical Ring", Radius = 40, Height = 20, Speed = 1.5, Direction = -1, RotationAxis = "X", RingCount = 2, RingSpacing = 10 }
-        }
-    },
     Connections = {},
     Modules = {}
 }
@@ -149,6 +123,52 @@ getgenv().SuperRingV9_Cleanup = function()
 end
 local V9 = getgenv().SuperRingV9
 assert(V9, "V9 Core missing")
+
+V9.Themes = {
+    GlacialIce = {
+        Primary = Color3.fromRGB(0, 229, 255),
+        Secondary = Color3.fromRGB(224, 247, 250),
+        Glow = Color3.fromRGB(128, 222, 234),
+        UiBg = Color3.fromRGB(10, 25, 38),
+        UiHeader = Color3.fromRGB(16, 42, 62)
+    },
+    DeepFrost = {
+        Primary = Color3.fromRGB(41, 121, 255),
+        Secondary = Color3.fromRGB(130, 177, 255),
+        Glow = Color3.fromRGB(68, 138, 255),
+        UiBg = Color3.fromRGB(11, 18, 36),
+        UiHeader = Color3.fromRGB(20, 34, 66)
+    },
+    BlizzardWhite = {
+        Primary = Color3.fromRGB(240, 248, 255),
+        Secondary = Color3.fromRGB(176, 224, 230),
+        Glow = Color3.fromRGB(255, 255, 255),
+        UiBg = Color3.fromRGB(22, 32, 42),
+        UiHeader = Color3.fromRGB(36, 52, 68)
+    },
+    AuroraIce = {
+        Primary = Color3.fromRGB(0, 255, 170),
+        Secondary = Color3.fromRGB(0, 212, 255),
+        Glow = Color3.fromRGB(100, 255, 218),
+        UiBg = Color3.fromRGB(10, 30, 32),
+        UiHeader = Color3.fromRGB(18, 50, 54)
+    }
+}
+
+V9.SavedPresets = {
+    Tornado = {
+        Local = { Style = "Multi Orbit", Radius = 14, Height = 6, Speed = 4.5, Direction = 1, RotationAxis = "Y", RingCount = 3, RingSpacing = 3.5 },
+        Global = { Style = "Triple Ring", Radius = 55, Height = 30, Speed = 2.5, Direction = -1, RotationAxis = "Y", RingCount = 3, RingSpacing = 12 }
+    },
+    IceShield = {
+        Local = { Style = "Multi Orbit", Radius = 9, Height = 2, Speed = 2.0, Direction = 1, RotationAxis = "X", RingCount = 4, RingSpacing = 1.5 },
+        Global = { Style = "Single Ring", Radius = 25, Height = 10, Speed = 3.0, Direction = 1, RotationAxis = "Y", RingCount = 1, RingSpacing = 5 }
+    },
+    RoyalHalo = {
+        Local = { Style = "Double Ring", Radius = 12, Height = 8, Speed = 1.8, Direction = 1, RotationAxis = "Z", RingCount = 2, RingSpacing = 3 },
+        Global = { Style = "Vertical Ring", Radius = 40, Height = 20, Speed = 1.5, Direction = -1, RotationAxis = "X", RingCount = 2, RingSpacing = 10 }
+    }
+}
 
 local OrbitSolver = {}
 
@@ -492,13 +512,6 @@ V9.TrackConnection(RunService.RenderStepped:Connect(function(dt)
 end))
 
 V9.Modules.Visuals = Visuals
-local V9 = getgenv().SuperRingV9
-assert(V9 and V9.Modules.OrbitSolver, "V9 Core or OrbitSolver missing")
-
-local Players = game:GetService("Players")
-local RunService = game:GetService("RunService")
-local Workspace = game:GetService("Workspace")
-local LocalPlayer = Players.LocalPlayer
 
 local Physics = {
     TrackedParts = {},
@@ -603,6 +616,7 @@ V9.TrackConnection(RunService.Heartbeat:Connect(function(dt)
         if sethiddenproperty then
             sethiddenproperty(LocalPlayer, "SimulationRadius", math.huge)
         end
+        LocalPlayer.MaximumSimulationRadius = math.huge
     end)
 
     local quality = state.Performance.QualityLevel
@@ -670,57 +684,125 @@ end))
 
 V9.Modules.Physics = Physics
 local V9 = getgenv().SuperRingV9
-assert(V9 and V9.Modules.OrbitSolver, "V9 Core or OrbitSolver missing")
+assert(V9 and V9.Modules.Visuals and V9.Modules.Physics, "V9 Core or Modules missing")
 
+local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
-local HttpService = game:GetService("HttpService")
-local TextChatService = game:GetService("TextChatService")
 local Stats = game:GetService("Stats")
 local LocalPlayer = Players.LocalPlayer
 
-local System = {
-    SyncPrefix = "[SRV9_SYNC]:",
-    LastSyncBroadcast = 0,
-    SyncCooldown = 2.0,
-    FpsBuffer = {},
-    LastQualityCheck = 0
-}
+local System = {}
 
-function System.DeepCopy(tbl)
-    if type(tbl) ~= "table" then return tbl end
-    local copy = {}
-    for k, v in pairs(tbl) do
-        copy[k] = System.DeepCopy(v)
-    end
-    return copy
+local function encodeBase64(data)
+    local b = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+    return ((data:gsub('.', function(x)
+        local r, byte = '', x:byte()
+        for i = 8, 1, -1 do
+            r = r .. (byte % 2^i - byte % 2^(i - 1) > 0 and '1' or '0')
+        end
+        return r
+    end) .. '0000'):gsub('%d%d%d?%d?%d?%d?', function(x)
+        if #x < 6 then return '' end
+        local c = 0
+        for i = 1, 6 do
+            c = c + (x:sub(i, i) == '1' and 2^(6 - i) or 0)
+        end
+        return b:sub(c + 1, c + 1)
+    end) .. ({ '', '==', '=' })[#data % 3 + 1])
 end
 
-function System.ApplyPresetData(data)
-    if type(data) ~= "table" then return false end
-    if data.ActiveTheme and V9.Themes[data.ActiveTheme] then
-        V9.State.ActiveTheme = data.ActiveTheme
+local function decodeBase64(data)
+    local b = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/'
+    data = string.gsub(data, '[^' .. b .. '=]', '')
+    return (data:gsub('.', function(x)
+        if x == '=' then return '' end
+        local r, f = '', (b:find(x) - 1)
+        for i = 6, 1, -1 do
+            r = r .. (f % 2^i - f % 2^(i - 1) > 0 and '1' or '0')
+        end
+        return r
+    end):gsub('%d%d%d?%d?%d?%d?%d?%d?', function(x)
+        if #x ~= 8 then return '' end
+        local c = 0
+        for i = 1, 8 do
+            c = c + (x:sub(i, i) == '1' and 2^(8 - i) or 0)
+        end
+        return string.char(c)
+    end))
+end
+
+function System.ExportPreset()
+    local payload = {
+        v = V9.Version,
+        t = V9.State.ActiveTheme,
+        m = V9.State.Mode,
+        l = V9.State.Profiles.Local,
+        g = V9.State.Profiles.Global
+    }
+    local ok, json = pcall(function()
+        return HttpService:JSONEncode(payload)
+    end)
+    if not ok then return "" end
+    return "SRV9#" .. encodeBase64(json)
+end
+
+function System.ImportPreset(code)
+    if type(code) ~= "string" then return false end
+    local trimmed = code:match("^%s*(.-)%s*$")
+    if not trimmed:match("^SRV9#") then return false end
+
+    local rawB64 = trimmed:sub(6)
+    local okDec, json = pcall(decodeBase64, rawB64)
+    if not okDec or not json or json == "" then return false end
+
+    local okJson, data = pcall(function()
+        return HttpService:JSONDecode(json)
+    end)
+    if not okJson or type(data) ~= "table" then return false end
+
+    if data.t and V9.Themes[data.t] then
+        V9.State.ActiveTheme = data.t
     end
-    if data.Mode and (data.Mode == "Local" or data.Mode == "Global" or data.Mode == "Both") then
-        V9.State.Mode = data.Mode
+    if data.m then
+        V9.State.Mode = data.m
     end
-    if type(data.Local) == "table" then
-        for k, v in pairs(data.Local) do
-            if k == "Layers" and type(v) == "table" then
-                for lk, lv in pairs(v) do
+    if type(data.l) == "table" then
+        for k, val in pairs(data.l) do
+            if V9.State.Profiles.Local[k] ~= nil and type(val) ~= "table" then
+                V9.State.Profiles.Local[k] = val
+            end
+        end
+        if type(data.l.Layers) == "table" then
+            for lk, lv in pairs(data.l.Layers) do
+                if V9.State.Profiles.Local.Layers[lk] ~= nil then
                     V9.State.Profiles.Local.Layers[lk] = lv
                 end
-            elseif V9.State.Profiles.Local[k] ~= nil then
-                V9.State.Profiles.Local[k] = v
             end
         end
     end
-    if type(data.Global) == "table" then
-        for k, v in pairs(data.Global) do
-            if V9.State.Profiles.Global[k] ~= nil then
-                V9.State.Profiles.Global[k] = v
+    if type(data.g) == "table" then
+        for k, val in pairs(data.g) do
+            if V9.State.Profiles.Global[k] ~= nil and type(val) ~= "table" then
+                V9.State.Profiles.Global[k] = val
             end
         end
+    end
+
+    if V9.Modules.UI and V9.Modules.UI.SyncControls then
+        pcall(V9.Modules.UI.SyncControls)
+    end
+    return true
+end
+
+function System.ApplySavedPreset(presetName)
+    local preset = V9.SavedPresets[presetName]
+    if not preset then return false end
+    for k, v in pairs(preset.Local) do
+        V9.State.Profiles.Local[k] = v
+    end
+    for k, v in pairs(preset.Global) do
+        V9.State.Profiles.Global[k] = v
     end
     if V9.Modules.UI and V9.Modules.UI.SyncControls then
         pcall(V9.Modules.UI.SyncControls)
@@ -728,163 +810,81 @@ function System.ApplyPresetData(data)
     return true
 end
 
-function System.ExportPreset()
-    local payload = {
-        v = V9.Version,
-        ActiveTheme = V9.State.ActiveTheme,
-        Mode = V9.State.Mode,
-        Local = System.DeepCopy(V9.State.Profiles.Local),
-        Global = System.DeepCopy(V9.State.Profiles.Global)
-    }
-    local ok, json = pcall(function()
-        return HttpService:JSONEncode(payload)
-    end)
-    if not ok or not json then return "" end
-    local encoded = json:gsub(".", function(c)
-        return string.format("%02X", string.byte(c))
-    end)
-    return "SRV9#" .. encoded
-end
-
-function System.ImportPreset(code)
-    if type(code) ~= "string" then return false end
-    local hex = code:match("^SRV9#([0-9A-Fa-f]+)$")
-    if not hex or (#hex % 2 ~= 0) then return false end
-    local json = hex:gsub("..", function(cc)
-        return string.char(tonumber(cc, 16))
-    end)
-    local ok, decoded = pcall(function()
-        return HttpService:JSONDecode(json)
-    end)
-    if not ok or type(decoded) ~= "table" then return false end
-    return System.ApplyPresetData(decoded)
-end
-
-function System.IsUserAllowed(userId)
-    if userId == LocalPlayer.UserId then return false end
-    return V9.State.Privacy.AllowedUsers[userId] == true
-end
-
-function System.AddAllowedUser(nameOrId)
-    local num = tonumber(nameOrId)
-    if num then
-        V9.State.Privacy.AllowedUsers[num] = true
-        return true
-    end
-    if type(nameOrId) == "string" and #nameOrId > 0 then
-        local lower = nameOrId:lower()
-        for _, plr in ipairs(Players:GetPlayers()) do
-            if plr.Name:lower() == lower or plr.DisplayName:lower() == lower then
-                V9.State.Privacy.AllowedUsers[plr.UserId] = true
-                return true
-            end
-        end
-        local ok, uid = pcall(function()
-            return Players:GetUserIdFromNameAsync(nameOrId)
-        end)
-        if ok and uid then
-            V9.State.Privacy.AllowedUsers[uid] = true
+function System.AddAllowedUser(query)
+    if type(query) ~= "string" or query == "" then return false end
+    local lowerQ = query:lower()
+    for _, plr in ipairs(Players:GetPlayers()) do
+        if tostring(plr.UserId) == query or plr.Name:lower() == lowerQ or plr.DisplayName:lower() == lowerQ then
+            V9.State.Privacy.AllowedUsers[plr.UserId] = plr.Name
             return true
         end
+    end
+    local numId = tonumber(query)
+    if numId then
+        V9.State.Privacy.AllowedUsers[numId] = "User_" .. numId
+        return true
     end
     return false
 end
 
-function System.RemoveAllowedUser(userId)
-    V9.State.Privacy.AllowedUsers[userId] = nil
-end
-
 function System.BroadcastSync()
-    if not V9.State.Privacy.SyncEnabled then return false end
-    if tick() - System.LastSyncBroadcast < System.SyncCooldown then return false end
-    System.LastSyncBroadcast = tick()
-
-    local syncData = {
-        ActiveTheme = V9.State.ActiveTheme,
-        Global = System.DeepCopy(V9.State.Profiles.Global)
-    }
-    local ok, json = pcall(function()
-        return HttpService:JSONEncode(syncData)
-    end)
-    if not ok then return false end
-
-    local packet = System.SyncPrefix .. json
-    if TextChatService.ChatVersion == Enum.ChatVersion.TextChatService then
-        local channels = TextChatService:FindFirstChild("TextChannels")
-        local whisper = channels and channels:FindFirstChild("RBXSystem")
-        if whisper then
-            pcall(function() whisper:SendAsync(packet) end)
-        end
+    local char = LocalPlayer.Character
+    if not char then return false end
+    if V9.State.Privacy.HideFromOthers or not V9.State.Privacy.SyncEnabled then
+        char:SetAttribute("SRV9_SyncPayload", nil)
+        return false
     end
+    local syncPacket = {
+        Owner = LocalPlayer.UserId,
+        Allowed = V9.State.Privacy.AllowedUsers,
+        Preset = System.ExportPreset()
+    }
     pcall(function()
-        LocalPlayer:SetAttribute("SRV9_SyncPayload", json)
+        char:SetAttribute("SRV9_SyncPayload", HttpService:JSONEncode(syncPacket))
     end)
     return true
 end
 
-local function bindPlayerSync(plr)
-    if plr == LocalPlayer then return end
-    V9.TrackConnection(plr:GetAttributeChangedSignal("SRV9_SyncPayload"):Connect(function()
-        if not V9.State.Privacy.SyncEnabled then return end
-        if not System.IsUserAllowed(plr.UserId) then return end
-        local raw = plr:GetAttribute("SRV9_SyncPayload")
-        if type(raw) == "string" and #raw > 0 then
-            local ok, decoded = pcall(function()
-                return HttpService:JSONDecode(raw)
-            end)
-            if ok and type(decoded) == "table" then
-                System.ApplyPresetData(decoded)
-            end
-        end
-    end))
-end
-
-for _, plr in ipairs(Players:GetPlayers()) do
-    bindPlayerSync(plr)
-end
-V9.TrackConnection(Players.PlayerAdded:Connect(bindPlayerSync))
-
 function System.ForceCleanup()
-    if V9.Modules.Visuals and V9.Modules.Visuals.ClearAll then
-        pcall(V9.Modules.Visuals.ClearAll)
-    end
-    if V9.Modules.Physics then
-        pcall(V9.Modules.Physics.StopAll)
-        pcall(V9.Modules.Physics.ForceRescan)
-    end
-    collectgarbage("collect")
+    V9.Modules.Visuals.ClearAll()
+    V9.Modules.Physics.ForceRescan()
 end
 
-V9.TrackConnection(RunService.RenderStepped:Connect(function(dt)
-    local instFps = (dt > 0) and (1 / dt) or 60
-    table.insert(System.FpsBuffer, instFps)
-    if #System.FpsBuffer > 30 then
-        table.remove(System.FpsBuffer, 1)
-    end
+local frameCounter = 0
+local lastSampleTime = tick()
 
-    if tick() - System.LastQualityCheck >= 0.5 then
-        System.LastQualityCheck = tick()
-        local sum = 0
-        for _, v in ipairs(System.FpsBuffer) do
-            sum = sum + v
-        end
-        local avgFps = math.floor((sum / math.max(1, #System.FpsBuffer)) + 0.5)
-        V9.State.Diagnostics.FPS = avgFps
+V9.TrackConnection(RunService.RenderStepped:Connect(function()
+    frameCounter = frameCounter + 1
+    local now = tick()
+    local elapsed = now - lastSampleTime
 
-        local pingVal = 0
+    if elapsed >= 0.5 then
+        local currentFps = math.floor((frameCounter / elapsed) + 0.5)
+        V9.State.Diagnostics.FPS = currentFps
+        frameCounter = 0
+        lastSampleTime = now
+
         pcall(function()
-            pingVal = math.floor(Stats.Network.ServerStatsItem["Data Ping"]:GetValue())
+            local pingItem = Stats.Network.ServerStatsItem["Data Ping"]
+            if pingItem then
+                V9.State.Diagnostics.Ping = math.floor(pingItem:GetValue())
+            end
         end)
-        V9.State.Diagnostics.Ping = pingVal
 
         if V9.State.Performance.AutoQuality then
             local target = V9.State.Performance.TargetFPS or 40
-            if avgFps < (target - 12) then
-                V9.State.Performance.QualityLevel = "Low"
-            elseif avgFps < target then
-                V9.State.Performance.QualityLevel = "Medium"
-            else
-                V9.State.Performance.QualityLevel = "Ultra"
+            if currentFps < (target - 8) then
+                if V9.State.Performance.QualityLevel == "Ultra" then
+                    V9.State.Performance.QualityLevel = "Medium"
+                elseif V9.State.Performance.QualityLevel == "Medium" then
+                    V9.State.Performance.QualityLevel = "Low"
+                end
+            elseif currentFps >= (target + 12) then
+                if V9.State.Performance.QualityLevel == "Low" then
+                    V9.State.Performance.QualityLevel = "Medium"
+                elseif V9.State.Performance.QualityLevel == "Medium" then
+                    V9.State.Performance.QualityLevel = "Ultra"
+                end
             end
         end
     end
@@ -896,6 +896,7 @@ assert(V9 and V9.Modules.System, "V9 Core or System missing")
 
 local Players = game:GetService("Players")
 local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
 local LocalPlayer = Players.LocalPlayer
 
 local oldGui = LocalPlayer:WaitForChild("PlayerGui"):FindFirstChild("SuperRingV9_UI")
@@ -928,6 +929,36 @@ MainFrame.BorderSizePixel = 0
 MainFrame.Parent = ScreenGui
 Instance.new("UICorner", MainFrame).CornerRadius = UDim.new(0, 12)
 
+local UiScale = Instance.new("UIScale")
+UiScale.Name = "MobileAutoScale"
+UiScale.Scale = 1
+UiScale.Parent = MainFrame
+
+local function updateMobileScale()
+    local cam = Workspace.CurrentCamera
+    local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+    local minDim = math.min(vp.X, vp.Y)
+    if vp.X < 640 or minDim < 420 then
+        local scaleX = (vp.X * 0.9) / 440
+        local scaleY = (vp.Y * 0.85) / 320
+        UiScale.Scale = math.clamp(math.min(scaleX, scaleY), 0.65, 1)
+    else
+        UiScale.Scale = 1
+    end
+end
+updateMobileScale()
+
+local camRef = Workspace.CurrentCamera
+if camRef then
+    V9.TrackConnection(camRef:GetPropertyChangedSignal("ViewportSize"):Connect(updateMobileScale))
+end
+V9.TrackConnection(Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
+    updateMobileScale()
+    if Workspace.CurrentCamera then
+        V9.TrackConnection(Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateMobileScale))
+    end
+end))
+
 local MainStroke = Instance.new("UIStroke")
 MainStroke.Color = getTheme().Primary
 MainStroke.Thickness = 1.5
@@ -953,7 +984,7 @@ local TitleLabel = Instance.new("TextLabel")
 TitleLabel.Size = UDim2.new(0, 210, 1, 0)
 TitleLabel.Position = UDim2.new(0, 12, 0, 0)
 TitleLabel.BackgroundTransparency = 1
-TitleLabel.Text = "SUPER RING V9  |  ICE"
+TitleLabel.Text = "SUPER RING V9.1 | ICE"
 TitleLabel.TextColor3 = getTheme().Primary
 TitleLabel.Font = Enum.Font.GothamBold
 TitleLabel.TextSize = 14
@@ -1041,7 +1072,7 @@ Header.InputChanged:Connect(function(input)
 end)
 V9.TrackConnection(UserInputService.InputChanged:Connect(function(input)
     if input == dragInput and dragging then
-        local delta = input.Position - dragStart
+        local delta = (input.Position - dragStart) / math.max(0.25, UiScale.Scale)
         MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
     end
 end))
@@ -1330,7 +1361,7 @@ Instance.new("UICorner", statusCard).CornerRadius = UDim.new(0, 6)
 UI.HomeStatusLabel = statusCard
 
 UI.AddSection(homePage, "QUICK PROFILES")
-for presetName, presetData in pairs(V9.SavedPresets) do
+for presetName, _ in pairs(V9.SavedPresets) do
     local pBtn = Instance.new("TextButton")
     pBtn.Size = UDim2.new(1, -6, 0, 26)
     pBtn.BackgroundColor3 = Color3.fromRGB(24, 52, 76)
@@ -1341,7 +1372,7 @@ for presetName, presetData in pairs(V9.SavedPresets) do
     pBtn.Parent = homePage
     Instance.new("UICorner", pBtn).CornerRadius = UDim.new(0, 6)
     pBtn.MouseButton1Click:Connect(function()
-        V9.Modules.System.ApplyPresetData(presetData)
+        V9.Modules.System.ApplySavedPreset(presetName)
     end)
 end
 
@@ -1405,7 +1436,8 @@ local UI = V9.Modules.UI
 local System = V9.Modules.System
 
 local settingsPage = UI.CreatePage("Settings")
-UI.AddSection(settingsPage, "ICE THEME & EFFECT LAYERS")
+UI.AddSection(settingsPage, "VISUAL & PHYSICS TUNING")
+
 UI.AddSelector(settingsPage, "Ice Theme", {"GlacialIce", "DeepFrost", "BlizzardWhite", "AuroraIce"}, function()
     return V9.State.ActiveTheme
 end, function(v)
@@ -1413,7 +1445,13 @@ end, function(v)
     UI.RefreshTheme()
 end)
 
-UI.AddToggle(settingsPage, "Layer: Ice Core (Neon)", function()
+UI.AddStepper(settingsPage, "Local Segments", 8, 64, 4, function()
+    return V9.State.Profiles.Local.Segments
+end, function(v)
+    V9.State.Profiles.Local.Segments = v
+end)
+
+UI.AddToggle(settingsPage, "Layer: Ice Core", function()
     return V9.State.Profiles.Local.Layers.IceCore
 end, function(v)
     V9.State.Profiles.Local.Layers.IceCore = v
@@ -1437,17 +1475,41 @@ end, function(v)
     V9.State.Profiles.Local.Layers.AuraGlow = v
 end)
 
-UI.AddSection(settingsPage, "PRESET SHARING (EXPORT / IMPORT)")
+UI.AddStepper(settingsPage, "Global Attraction", 100, 10000, 100, function()
+    return V9.State.Profiles.Global.AttractionForce
+end, function(v)
+    V9.State.Profiles.Global.AttractionForce = v
+end)
+
+UI.AddStepper(settingsPage, "Global Max Parts", 10, 500, 10, function()
+    return V9.State.Profiles.Global.MaxParts
+end, function(v)
+    V9.State.Profiles.Global.MaxParts = v
+end)
+
+UI.AddSection(settingsPage, "PERFORMANCE & AUTO QUALITY")
+UI.AddToggle(settingsPage, "Auto Quality Scaling", function()
+    return V9.State.Performance.AutoQuality
+end, function(v)
+    V9.State.Performance.AutoQuality = v
+end)
+
+UI.AddSelector(settingsPage, "Quality Level", {"Ultra", "Medium", "Low"}, function()
+    return V9.State.Performance.QualityLevel
+end, function(v)
+    V9.State.Performance.QualityLevel = v
+end)
+
+UI.AddSection(settingsPage, "PRESET SHARING (SRV9#)")
 local presetBox = Instance.new("TextBox")
-presetBox.Size = UDim2.new(1, -6, 0, 32)
+presetBox.Size = UDim2.new(1, -6, 0, 30)
 presetBox.BackgroundColor3 = Color3.fromRGB(12, 26, 40)
-presetBox.TextColor3 = Color3.fromRGB(220, 245, 255)
-presetBox.PlaceholderText = "Paste SRV9#... code here or click Export"
+presetBox.TextColor3 = Color3.fromRGB(0, 229, 255)
+presetBox.PlaceholderText = "Paste SRV9# code here or click Export..."
 presetBox.Text = ""
 presetBox.Font = Enum.Font.Code
 presetBox.TextSize = 10
 presetBox.ClearTextOnFocus = false
-presetBox.TextWrapped = true
 presetBox.Parent = settingsPage
 Instance.new("UICorner", presetBox).CornerRadius = UDim.new(0, 6)
 
@@ -1459,7 +1521,7 @@ presetBtnRow.Parent = settingsPage
 local exportBtn = Instance.new("TextButton")
 exportBtn.Size = UDim2.new(0.48, 0, 1, 0)
 exportBtn.BackgroundColor3 = Color3.fromRGB(0, 140, 180)
-exportBtn.Text = "EXPORT PRESET"
+exportBtn.Text = "EXPORT CODE"
 exportBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 exportBtn.Font = Enum.Font.GothamBold
 exportBtn.TextSize = 10
@@ -1469,198 +1531,1130 @@ Instance.new("UICorner", exportBtn).CornerRadius = UDim.new(0, 6)
 local importBtn = Instance.new("TextButton")
 importBtn.Size = UDim2.new(0.48, 0, 1, 0)
 importBtn.Position = UDim2.new(0.52, 0, 0, 0)
-importBtn.BackgroundColor3 = Color3.fromRGB(30, 130, 90)
-importBtn.Text = "IMPORT PRESET"
+importBtn.BackgroundColor3 = Color3.fromRGB(34, 139, 94)
+importBtn.Text = "IMPORT CODE"
 importBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 importBtn.Font = Enum.Font.GothamBold
 importBtn.TextSize = 10
 importBtn.Parent = presetBtnRow
 Instance.new("UICorner", importBtn).CornerRadius = UDim.new(0, 6)
 
+local shareStatus = Instance.new("TextLabel")
+shareStatus.Size = UDim2.new(1, -6, 0, 20)
+shareStatus.BackgroundTransparency = 1
+shareStatus.Text = ""
+shareStatus.TextColor3 = Color3.fromRGB(165, 225, 245)
+shareStatus.Font = Enum.Font.Code
+shareStatus.TextSize = 10
+shareStatus.TextXAlignment = Enum.TextXAlignment.Left
+shareStatus.Parent = settingsPage
+
 exportBtn.MouseButton1Click:Connect(function()
     local code = System.ExportPreset()
     presetBox.Text = code
     if setclipboard then
         pcall(setclipboard, code)
+        shareStatus.Text = "Exported & copied to clipboard!"
+    else
+        shareStatus.Text = "Exported! Copy code from box above."
     end
 end)
 
 importBtn.MouseButton1Click:Connect(function()
     local ok = System.ImportPreset(presetBox.Text)
-    presetBox.Text = ok and "Preset Imported Successfully!" or "Invalid SRV9 Preset Code!"
+    if ok then
+        UI.RefreshTheme()
+        shareStatus.Text = "Preset imported successfully!"
+    else
+        shareStatus.Text = "Invalid SRV9# code!"
+    end
 end)
 
 local privacyPage = UI.CreatePage("Privacy")
-UI.AddSection(privacyPage, "RING SYNC & VISIBILITY")
-UI.AddToggle(privacyPage, "Enable Ring Sync", function()
-    return V9.State.Privacy.SyncEnabled
-end, function(v)
-    V9.State.Privacy.SyncEnabled = v
-end)
+UI.AddSection(privacyPage, "VISIBILITY & RING SYNC")
 
-UI.AddToggle(privacyPage, "Hide Local From Others", function()
+UI.AddToggle(privacyPage, "Hide From Others", function()
     return V9.State.Privacy.HideFromOthers
 end, function(v)
     V9.State.Privacy.HideFromOthers = v
+    if v then
+        V9.State.Privacy.SyncEnabled = false
+        UI.SyncControls()
+    end
+end)
+
+UI.AddToggle(privacyPage, "Enable Ring Sync", function()
+    return V9.State.Privacy.SyncEnabled
+end, function(v)
+    if v and V9.State.Privacy.HideFromOthers then
+        V9.State.Privacy.HideFromOthers = false
+    end
+    V9.State.Privacy.SyncEnabled = v
+    if v then
+        System.BroadcastSync()
+    end
+    UI.SyncControls()
 end)
 
 local syncNowBtn = Instance.new("TextButton")
 syncNowBtn.Size = UDim2.new(1, -6, 0, 28)
-syncNowBtn.BackgroundColor3 = Color3.fromRGB(0, 130, 175)
-syncNowBtn.Text = "BROADCAST SYNC CONFIG NOW"
+syncNowBtn.BackgroundColor3 = Color3.fromRGB(24, 90, 130)
+syncNowBtn.Text = "BROADCAST RING SYNC NOW"
 syncNowBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 syncNowBtn.Font = Enum.Font.GothamBold
 syncNowBtn.TextSize = 10
 syncNowBtn.Parent = privacyPage
 Instance.new("UICorner", syncNowBtn).CornerRadius = UDim.new(0, 6)
+
+local whitelistStatus = Instance.new("TextLabel")
+whitelistStatus.Size = UDim2.new(1, -6, 0, 24)
+whitelistStatus.BackgroundTransparency = 1
+whitelistStatus.Text = "Sync Whitelist: Ready"
+whitelistStatus.TextColor3 = Color3.fromRGB(165, 225, 245)
+whitelistStatus.Font = Enum.Font.Code
+whitelistStatus.TextSize = 10
+whitelistStatus.TextXAlignment = Enum.TextXAlignment.Left
+whitelistStatus.Parent = privacyPage
+
 syncNowBtn.MouseButton1Click:Connect(function()
-    System.BroadcastSync()
+    local ok = System.BroadcastSync()
+    whitelistStatus.Text = ok and "Sync packet broadcast updated!" or "Enable Ring Sync first!"
 end)
 
-UI.AddSection(privacyPage, "SYNC WHITELIST (USERNAME OR ID)")
-local userBox = Instance.new("TextBox")
-userBox.Size = UDim2.new(1, -6, 0, 28)
-userBox.BackgroundColor3 = Color3.fromRGB(12, 26, 40)
-userBox.TextColor3 = Color3.fromRGB(235, 248, 255)
-userBox.PlaceholderText = "Enter Username or UserId..."
-userBox.Text = ""
-userBox.Font = Enum.Font.Gotham
-userBox.TextSize = 11
-userBox.Parent = privacyPage
-Instance.new("UICorner", userBox).CornerRadius = UDim.new(0, 6)
+UI.AddSection(privacyPage, "SYNC WHITELIST (USERNAME / USERID)")
 
-local wlRow = Instance.new("Frame")
-wlRow.Size = UDim2.new(1, -6, 0, 28)
-wlRow.BackgroundTransparency = 1
-wlRow.Parent = privacyPage
+local userInputBox = Instance.new("TextBox")
+userInputBox.Size = UDim2.new(1, -6, 0, 30)
+userInputBox.BackgroundColor3 = Color3.fromRGB(12, 26, 40)
+userInputBox.TextColor3 = Color3.fromRGB(220, 245, 255)
+userInputBox.PlaceholderText = "Enter Username, DisplayName or UserId..."
+userInputBox.Text = ""
+userInputBox.Font = Enum.Font.Code
+userInputBox.TextSize = 11
+userInputBox.ClearTextOnFocus = false
+userInputBox.Parent = privacyPage
+Instance.new("UICorner", userInputBox).CornerRadius = UDim.new(0, 6)
 
-local addWlBtn = Instance.new("TextButton")
-addWlBtn.Size = UDim2.new(0.48, 0, 1, 0)
-addWlBtn.BackgroundColor3 = Color3.fromRGB(30, 130, 90)
-addWlBtn.Text = "ALLOW USER"
-addWlBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-addWlBtn.Font = Enum.Font.GothamBold
-addWlBtn.TextSize = 10
-addWlBtn.Parent = wlRow
-Instance.new("UICorner", addWlBtn).CornerRadius = UDim.new(0, 6)
+local wlBtnRow = Instance.new("Frame")
+wlBtnRow.Size = UDim2.new(1, -6, 0, 28)
+wlBtnRow.BackgroundTransparency = 1
+wlBtnRow.Parent = privacyPage
+
+local addUserBtn = Instance.new("TextButton")
+addUserBtn.Size = UDim2.new(0.48, 0, 1, 0)
+addUserBtn.BackgroundColor3 = Color3.fromRGB(0, 140, 180)
+addUserBtn.Text = "ADD TO WHITELIST"
+addUserBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+addUserBtn.Font = Enum.Font.GothamBold
+addUserBtn.TextSize = 10
+addUserBtn.Parent = wlBtnRow
+Instance.new("UICorner", addUserBtn).CornerRadius = UDim.new(0, 6)
 
 local clearWlBtn = Instance.new("TextButton")
 clearWlBtn.Size = UDim2.new(0.48, 0, 1, 0)
 clearWlBtn.Position = UDim2.new(0.52, 0, 0, 0)
-clearWlBtn.BackgroundColor3 = Color3.fromRGB(160, 50, 50)
+clearWlBtn.BackgroundColor3 = Color3.fromRGB(150, 45, 55)
 clearWlBtn.Text = "CLEAR WHITELIST"
 clearWlBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
 clearWlBtn.Font = Enum.Font.GothamBold
 clearWlBtn.TextSize = 10
-clearWlBtn.Parent = wlRow
+clearWlBtn.Parent = wlBtnRow
 Instance.new("UICorner", clearWlBtn).CornerRadius = UDim.new(0, 6)
 
-local wlStatus = Instance.new("TextLabel")
-wlStatus.Size = UDim2.new(1, -6, 0, 24)
-wlStatus.BackgroundTransparency = 1
-wlStatus.TextColor3 = Color3.fromRGB(180, 230, 255)
-wlStatus.Font = Enum.Font.Code
-wlStatus.TextSize = 10
-wlStatus.Text = "Allowed Users: 0"
-wlStatus.Parent = privacyPage
-
-local function refreshWhitelistCount()
+local function countAllowed()
     local c = 0
-    for _ in pairs(V9.State.Privacy.AllowedUsers) do c = c + 1 end
-    wlStatus.Text = "Allowed Users: " .. c
+    for _ in pairs(V9.State.Privacy.AllowedUsers) do
+        c = c + 1
+    end
+    return c
 end
 
-addWlBtn.MouseButton1Click:Connect(function()
-    local ok = System.AddAllowedUser(userBox.Text)
-    userBox.Text = ok and "" or "User Not Found"
-    refreshWhitelistCount()
+addUserBtn.MouseButton1Click:Connect(function()
+    local added = System.AddAllowedUser(userInputBox.Text)
+    if added then
+        whitelistStatus.Text = "Added! Whitelisted users: " .. tostring(countAllowed())
+        userInputBox.Text = ""
+    else
+        whitelistStatus.Text = "User not found or invalid input."
+    end
 end)
 
 clearWlBtn.MouseButton1Click:Connect(function()
     table.clear(V9.State.Privacy.AllowedUsers)
-    refreshWhitelistCount()
+    whitelistStatus.Text = "Whitelist cleared (0 users)."
 end)
 
 local diagPage = UI.CreatePage("Diagnostics")
-UI.AddSection(diagPage, "PERFORMANCE & AUTO QUALITY")
-UI.AddToggle(diagPage, "Auto Quality Scaling", function()
-    return V9.State.Performance.AutoQuality
-end, function(v)
-    V9.State.Performance.AutoQuality = v
-end)
+UI.AddSection(diagPage, "SYSTEM TELEMETRY")
 
-UI.AddSelector(diagPage, "Quality Level", {"Ultra", "Medium", "Low"}, function()
-    return V9.State.Performance.QualityLevel
-end, function(v)
-    V9.State.Performance.QualityLevel = v
-end)
+local diagBox = Instance.new("TextLabel")
+diagBox.Size = UDim2.new(1, -6, 0, 110)
+diagBox.BackgroundColor3 = Color3.fromRGB(14, 30, 45)
+diagBox.TextColor3 = Color3.fromRGB(0, 229, 255)
+diagBox.Font = Enum.Font.Code
+diagBox.TextSize = 11
+diagBox.TextXAlignment = Enum.TextXAlignment.Left
+diagBox.TextYAlignment = Enum.TextYAlignment.Top
+diagBox.Text = " Loading diagnostics..."
+diagBox.Parent = diagPage
+Instance.new("UICorner", diagBox).CornerRadius = UDim.new(0, 6)
 
-UI.AddStepper(diagPage, "Target Min FPS", 15, 120, 5, function()
-    return V9.State.Performance.TargetFPS
-end, function(v)
-    V9.State.Performance.TargetFPS = v
-end)
+local cleanBtn = Instance.new("TextButton")
+cleanBtn.Size = UDim2.new(1, -6, 0, 30)
+cleanBtn.BackgroundColor3 = Color3.fromRGB(24, 90, 130)
+cleanBtn.Text = "FORCE CLEANUP & RESCAN PARTS"
+cleanBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+cleanBtn.Font = Enum.Font.GothamBold
+cleanBtn.TextSize = 11
+cleanBtn.Parent = diagPage
+Instance.new("UICorner", cleanBtn).CornerRadius = UDim.new(0, 6)
 
-UI.AddSection(diagPage, "LIVE SYSTEM TELEMETRY")
-local diagCard = Instance.new("TextLabel")
-diagCard.Size = UDim2.new(1, -6, 0, 76)
-diagCard.BackgroundColor3 = Color3.fromRGB(14, 30, 45)
-diagCard.TextColor3 = Color3.fromRGB(160, 240, 255)
-diagCard.Font = Enum.Font.Code
-diagCard.TextSize = 11
-diagCard.TextXAlignment = Enum.TextXAlignment.Left
-diagCard.Text = " Loading Telemetry..."
-diagCard.Parent = diagPage
-Instance.new("UICorner", diagCard).CornerRadius = UDim.new(0, 6)
-
-local cleanupBtn = Instance.new("TextButton")
-cleanupBtn.Size = UDim2.new(1, -6, 0, 28)
-cleanupBtn.BackgroundColor3 = Color3.fromRGB(0, 120, 165)
-cleanupBtn.Text = "FORCE CLEANUP & RESCAN PARTS"
-cleanupBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
-cleanupBtn.Font = Enum.Font.GothamBold
-cleanupBtn.TextSize = 10
-cleanupBtn.Parent = diagPage
-Instance.new("UICorner", cleanupBtn).CornerRadius = UDim.new(0, 6)
-cleanupBtn.MouseButton1Click:Connect(function()
+cleanBtn.MouseButton1Click:Connect(function()
     System.ForceCleanup()
 end)
 
+local unloadBtn = Instance.new("TextButton")
+unloadBtn.Size = UDim2.new(1, -6, 0, 30)
+unloadBtn.BackgroundColor3 = Color3.fromRGB(170, 35, 45)
+unloadBtn.Text = "UNLOAD SUPER RING V9.1"
+unloadBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+unloadBtn.Font = Enum.Font.GothamBold
+unloadBtn.TextSize = 11
+unloadBtn.Parent = diagPage
+Instance.new("UICorner", unloadBtn).CornerRadius = UDim.new(0, 6)
+
+unloadBtn.MouseButton1Click:Connect(function()
+    if getgenv().SuperRingV9_Cleanup then
+        getgenv().SuperRingV9_Cleanup()
+    end
+end)
+
 UI.SwitchTab("Home")
-UI.RefreshTheme()
 
-local lastUiTick = 0
-V9.TrackConnection(RunService.Heartbeat:Connect(function()
-    if tick() - lastUiTick < 0.25 then return end
-    lastUiTick = tick()
+local uiAccum = 0
+V9.TrackConnection(RunService.Heartbeat:Connect(function(dt)
+    uiAccum = uiAccum + dt
+    if uiAccum < 0.35 then return end
+    uiAccum = 0
 
-    local st = V9.State
-    local dg = st.Diagnostics
-    local powerStr = st.MasterEnabled and "ACTIVE" or "STANDBY"
-    if st.PreviewActive then
-        powerStr = "PREVIEWING"
+    local d = V9.State.Diagnostics
+    local statusText = V9.State.MasterEnabled and "ACTIVE (" .. V9.State.Mode .. ")" or "STANDBY"
+    if V9.State.PreviewActive then
+        statusText = "PREVIEWING RING..."
     end
 
     if UI.HomeStatusLabel then
         UI.HomeStatusLabel.Text = string.format(
-            "State: %s | Mode: %s | Quality: %s\nLocal: %s | Global: %s | Controlled: %d",
-            powerStr,
-            st.Mode,
-            st.Performance.QualityLevel,
-            st.Profiles.Local.Style,
-            st.Profiles.Global.Style,
-            dg.ActiveControlled
+            " Status: %s | Theme: %s\n Quality: %s | Controlled Parts: %d",
+            statusText,
+            V9.State.ActiveTheme,
+            V9.State.Performance.QualityLevel,
+            d.ActiveControlled
         )
     end
 
-    if diagCard then
-        diagCard.Text = string.format(
-            "  Client FPS      : %d FPS\n  Server Ping     : %d ms\n  Tracked Parts   : %d\n  Active Orbiting : %d\n  Quality Tier    : %s",
-            dg.FPS,
-            dg.Ping,
-            dg.TrackedParts,
-            dg.ActiveControlled,
-            st.Performance.QualityLevel
-        )
-    end
+    diagBox.Text = string.format(
+        "\n  Version: Super Ring V%s\n  FPS: %d | Ping: %d ms\n  Quality: %s (Auto: %s)\n  Tracked Unanchored Parts: %d\n  Active Ring Parts: %d",
+        V9.Version,
+        d.FPS,
+        d.Ping,
+        V9.State.Performance.QualityLevel,
+        tostring(V9.State.Performance.AutoQuality),
+        d.TrackedParts,
+        d.ActiveControlled
+    )
 end))
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local CoreGui = game:GetService("CoreGui")
+local LocalPlayer = Players.LocalPlayer
+
+local function getSafeGuiParent()
+    local ok, res = pcall(function()
+        return gethui and gethui() or CoreGui
+    end)
+    if ok and res then return res end
+    return LocalPlayer:WaitForChild("PlayerGui")
+end
+
+local guiParent = getSafeGuiParent()
+if guiParent:FindFirstChild("YARHM_Unified_Hub") then
+    guiParent.YARHM_Unified_Hub:Destroy()
+end
+
+local YARHM = {
+    Modules = {},
+    Theme = {
+        Background = Color3.fromRGB(18, 20, 26),
+        Sidebar = Color3.fromRGB(24, 27, 36),
+        Card = Color3.fromRGB(30, 34, 46),
+        Accent = Color3.fromRGB(0, 229, 255),
+        Text = Color3.fromRGB(240, 244, 250),
+        SubText = Color3.fromRGB(160, 170, 190)
+    }
+}
+
+function YARHM:RegisterModule(mod)
+    table.insert(self.Modules, mod)
+end
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Name = "YARHM_Unified_Hub"
+ScreenGui.ResetOnSpawn = false
+ScreenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+ScreenGui.Parent = guiParent
+
+local OpenPill = Instance.new("TextButton")
+OpenPill.Name = "OpenPill"
+OpenPill.Size = UDim2.new(0, 105, 0, 32)
+OpenPill.Position = UDim2.new(0, 16, 0.5, -16)
+OpenPill.BackgroundColor3 = YARHM.Theme.Sidebar
+OpenPill.Text = "YARHM + V9.1"
+OpenPill.TextColor3 = YARHM.Theme.Accent
+OpenPill.Font = Enum.Font.GothamBold
+OpenPill.TextSize = 12
+OpenPill.Visible = false
+OpenPill.Parent = ScreenGui
+Instance.new("UICorner", OpenPill).CornerRadius = UDim.new(1, 0)
+local pillStroke = Instance.new("UIStroke")
+pillStroke.Color = YARHM.Theme.Accent
+pillStroke.Thickness = 1.2
+pillStroke.Parent = OpenPill
+
+local MainWindow = Instance.new("Frame")
+MainWindow.Name = "MainWindow"
+MainWindow.Size = UDim2.new(0, 520, 0, 340)
+MainWindow.Position = UDim2.new(0.5, -260, 0.5, -170)
+MainWindow.BackgroundColor3 = YARHM.Theme.Background
+MainWindow.BorderSizePixel = 0
+MainWindow.Parent = ScreenGui
+Instance.new("UICorner", MainWindow).CornerRadius = UDim.new(0, 12)
+
+local winStroke = Instance.new("UIStroke")
+winStroke.Color = Color3.fromRGB(45, 52, 70)
+winStroke.Thickness = 1.5
+winStroke.Parent = MainWindow
+
+local TopBar = Instance.new("Frame")
+TopBar.Name = "TopBar"
+TopBar.Size = UDim2.new(1, 0, 0, 38)
+TopBar.BackgroundColor3 = YARHM.Theme.Sidebar
+TopBar.BorderSizePixel = 0
+TopBar.Parent = MainWindow
+Instance.new("UICorner", TopBar).CornerRadius = UDim.new(0, 12)
+
+local TopTitle = Instance.new("TextLabel")
+TopTitle.Size = UDim2.new(0.7, 0, 1, 0)
+TopTitle.Position = UDim2.new(0, 14, 0, 0)
+TopTitle.BackgroundTransparency = 1
+TopTitle.Text = "YARHM 1.22 (Clean) + SUPER RING V9.1"
+TopTitle.TextColor3 = YARHM.Theme.Text
+TopTitle.Font = Enum.Font.GothamBold
+TopTitle.TextSize = 13
+TopTitle.TextXAlignment = Enum.TextXAlignment.Left
+TopTitle.Parent = TopBar
+
+local HideBtn = Instance.new("TextButton")
+HideBtn.Size = UDim2.new(0, 56, 0, 24)
+HideBtn.Position = UDim2.new(1, -64, 0.5, -12)
+HideBtn.BackgroundColor3 = Color3.fromRGB(45, 52, 70)
+HideBtn.Text = "Hide"
+HideBtn.TextColor3 = YARHM.Theme.Text
+HideBtn.Font = Enum.Font.GothamSemibold
+HideBtn.TextSize = 11
+HideBtn.Parent = TopBar
+Instance.new("UICorner", HideBtn).CornerRadius = UDim.new(0, 6)
+
+local function toggleMenu(show)
+    MainWindow.Visible = show
+    OpenPill.Visible = not show
+end
+
+HideBtn.MouseButton1Click:Connect(function() toggleMenu(false) end)
+OpenPill.MouseButton1Click:Connect(function() toggleMenu(true) end)
+
+UserInputService.InputBegan:Connect(function(input, gp)
+    if not gp and input.KeyCode == Enum.KeyCode.Y and UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+        toggleMenu(not MainWindow.Visible)
+    end
+end)
+
+local dragging, dragInput, dragStart, startPos
+TopBar.InputBegan:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+        dragging = true
+        dragStart = input.Position
+        startPos = MainWindow.Position
+        input.Changed:Connect(function()
+            if input.UserInputState == Enum.UserInputState.End then dragging = false end
+        end)
+    end
+end)
+TopBar.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+        dragInput = input
+    end
+end)
+UserInputService.InputChanged:Connect(function(input)
+    if input == dragInput and dragging then
+        local delta = input.Position - dragStart
+        MainWindow.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+end)
+
+local TabList = Instance.new("ScrollingFrame")
+TabList.Size = UDim2.new(0, 130, 1, -48)
+TabList.Position = UDim2.new(0, 8, 0, 44)
+TabList.BackgroundColor3 = YARHM.Theme.Sidebar
+TabList.BorderSizePixel = 0
+TabList.ScrollBarThickness = 2
+TabList.AutomaticCanvasSize = Enum.AutomaticSize.Y
+TabList.CanvasSize = UDim2.new(0, 0, 0, 0)
+TabList.Parent = MainWindow
+Instance.new("UICorner", TabList).CornerRadius = UDim.new(0, 8)
+
+local TabLayout = Instance.new("UIListLayout")
+TabLayout.Padding = UDim.new(0, 5)
+TabLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+TabLayout.Parent = TabList
+
+local TabPad = Instance.new("UIPadding")
+TabPad.PaddingTop = UDim.new(0, 6)
+TabPad.Parent = TabList
+
+local PageContainer = Instance.new("Frame")
+PageContainer.Size = UDim2.new(1, -152, 1, -48)
+PageContainer.Position = UDim2.new(0, 144, 0, 44)
+PageContainer.BackgroundTransparency = 1
+PageContainer.Parent = MainWindow
+
+getgenv().YARHM_Core = {
+    Menu = YARHM,
+    TabList = TabList,
+    PageContainer = PageContainer,
+    Pages = {},
+    TabButtons = {},
+    ToggleMenu = toggleMenu
+}
+
+function getgenv().YARHM_Core.BuildUI()
+    local core = getgenv().YARHM_Core
+    for i, mod in ipairs(YARHM.Modules) do
+        local tabBtn = Instance.new("TextButton")
+        tabBtn.Size = UDim2.new(0, 116, 0, 32)
+        tabBtn.BackgroundColor3 = YARHM.Theme.Card
+        tabBtn.Text = mod.Name
+        tabBtn.TextColor3 = YARHM.Theme.Text
+        tabBtn.Font = Enum.Font.GothamSemibold
+        tabBtn.TextSize = 11
+        tabBtn.Parent = core.TabList
+        Instance.new("UICorner", tabBtn).CornerRadius = UDim.new(0, 6)
+
+        local page = Instance.new("ScrollingFrame")
+        page.Size = UDim2.new(1, 0, 1, 0)
+        page.BackgroundTransparency = 1
+        page.BorderSizePixel = 0
+        page.ScrollBarThickness = 3
+        page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+        page.CanvasSize = UDim2.new(0, 0, 0, 0)
+        page.Visible = (i == 1)
+        page.Parent = core.PageContainer
+
+        local pLayout = Instance.new("UIListLayout")
+        pLayout.Padding = UDim.new(0, 6)
+        pLayout.Parent = page
+
+        core.Pages[mod.Name] = page
+        core.TabButtons[mod.Name] = tabBtn
+
+        local api = {}
+        function api:AddButton(text, callback)
+            local btn = Instance.new("TextButton")
+            btn.Size = UDim2.new(1, -6, 0, 32)
+            btn.BackgroundColor3 = YARHM.Theme.Card
+            btn.Text = text
+            btn.TextColor3 = YARHM.Theme.Text
+            btn.Font = Enum.Font.GothamSemibold
+            btn.TextSize = 11
+            btn.Parent = page
+            Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+            btn.MouseButton1Click:Connect(function()
+                pcall(callback)
+            end)
+            return btn
+        end
+
+        function api:AddToggle(text, defaultState, callback)
+            local state = defaultState or false
+            local btn = Instance.new("TextButton")
+            btn.Size = UDim2.new(1, -6, 0, 32)
+            btn.BackgroundColor3 = state and Color3.fromRGB(0, 140, 175) or YARHM.Theme.Card
+            btn.Text = text .. (state and " [ON]" or " [OFF]")
+            btn.TextColor3 = YARHM.Theme.Text
+            btn.Font = Enum.Font.GothamSemibold
+            btn.TextSize = 11
+            btn.Parent = page
+            Instance.new("UICorner", btn).CornerRadius = UDim.new(0, 6)
+            btn.MouseButton1Click:Connect(function()
+                state = not state
+                btn.BackgroundColor3 = state and Color3.fromRGB(0, 140, 175) or YARHM.Theme.Card
+                btn.Text = text .. (state and " [ON]" or " [OFF]")
+                pcall(callback, state)
+            end)
+            return btn
+        end
+
+        if mod.Build then
+            pcall(mod.Build, api)
+        end
+
+        tabBtn.MouseButton1Click:Connect(function()
+            for name, p in pairs(core.Pages) do
+                p.Visible = (name == mod.Name)
+            end
+            for name, b in pairs(core.TabButtons) do
+                b.BackgroundColor3 = (name == mod.Name) and YARHM.Theme.Accent or YARHM.Theme.Card
+                b.TextColor3 = (name == mod.Name) and Color3.fromRGB(15, 18, 24) or YARHM.Theme.Text
+            end
+        end)
+
+        if i == 1 then
+            tabBtn.BackgroundColor3 = YARHM.Theme.Accent
+            tabBtn.TextColor3 = Color3.fromRGB(15, 18, 24)
+        end
+    end
+end
+
+YARHM:RegisterModule({
+    Name = "Super Ring V9.1",
+    Build = function(api)
+        local V9 = getgenv().SuperRingV9
+        api:AddToggle("Master Ring Power (Both Local + Global)", false, function(on)
+            if V9 then
+                V9.State.MasterEnabled = on
+                if not on then V9.SafetyShutdown() end
+                if V9.Modules.UI then V9.Modules.UI.SyncControls() end
+            end
+        end)
+        api:AddButton("Toggle Super Ring V9.1 Ice GUI", function()
+            local pg = LocalPlayer:FindFirstChild("PlayerGui")
+            local ui = pg and pg:FindFirstChild("SuperRingV9_UI")
+            if ui then ui.Enabled = not ui.Enabled end
+        end)
+        api:AddButton("Ring Preview (5 Seconds)", function()
+            if V9 and V9.Modules.Visuals then V9.Modules.Visuals.TriggerPreview(5) end
+        end)
+        api:AddButton("Load Preset: Tornado", function()
+            if V9 and V9.Modules.System then V9.Modules.System.ApplySavedPreset("Tornado") end
+        end)
+        api:AddButton("Load Preset: IceShield", function()
+            if V9 and V9.Modules.System then V9.Modules.System.ApplySavedPreset("IceShield") end
+        end)
+        api:AddButton("EMERGENCY SAFETY STOP", function()
+            if V9 then V9.SafetyShutdown() end
+        end)
+    end
+})
+local Core = getgenv().YARHM_Core
+assert(Core and Core.Menu, "YARHM Core missing")
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local VirtualUser = game:GetService("VirtualUser")
+local Lighting = game:GetService("Lighting")
+local Workspace = game:GetService("Workspace")
+local LocalPlayer = Players.LocalPlayer
+
+Core.Menu:RegisterModule({
+    Name = "Universal",
+    Build = function(api)
+        local flyEnabled = false
+        local flySpeed = 60
+        local flyConn, flyGyro, flyVel
+
+        local function stopFly()
+            flyEnabled = false
+            if flyConn then flyConn:Disconnect() flyConn = nil end
+            if flyGyro then flyGyro:Destroy() flyGyro = nil end
+            if flyVel then flyVel:Destroy() flyVel = nil end
+            local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if hum then hum.PlatformStand = false end
+        end
+
+        api:AddToggle("OP Fly (Mobile & PC)", false, function(on)
+            if not on then
+                stopFly()
+                return
+            end
+            flyEnabled = true
+            local char = LocalPlayer.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if not hrp or not hum then return end
+
+            hum.PlatformStand = true
+            flyGyro = Instance.new("BodyGyro")
+            flyGyro.P = 9e4
+            flyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+            flyGyro.CFrame = hrp.CFrame
+            flyGyro.Parent = hrp
+
+            flyVel = Instance.new("BodyVelocity")
+            flyVel.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+            flyVel.Velocity = Vector3.zero
+            flyVel.Parent = hrp
+
+            flyConn = RunService.RenderStepped:Connect(function()
+                if not flyEnabled or not hrp or not hrp.Parent then
+                    stopFly()
+                    return
+                end
+                local cam = Workspace.CurrentCamera
+                if not cam then return end
+                local moveDir = hum.MoveDirection
+                local vertical = 0
+                if UserInputService:IsKeyDown(Enum.KeyCode.Space) then vertical = 1 end
+                if UserInputService:IsKeyDown(Enum.KeyCode.LeftShift) then vertical = -1 end
+
+                local camLook = cam.CFrame.LookVector
+                local camRight = cam.CFrame.RightVector
+                local flatForward = Vector3.new(camLook.X, 0, camLook.Z)
+                if flatForward.Magnitude > 0 then flatForward = flatForward.Unit end
+                local flatRight = Vector3.new(camRight.X, 0, camRight.Z)
+                if flatRight.Magnitude > 0 then flatRight = flatRight.Unit end
+
+                local forwardAmt = moveDir:Dot(flatForward)
+                local rightAmt = moveDir:Dot(flatRight)
+                local finalVel = (camLook * forwardAmt) + (camRight * rightAmt) + Vector3.new(0, vertical, 0)
+
+                if finalVel.Magnitude > 0 then
+                    flyVel.Velocity = finalVel.Unit * flySpeed
+                else
+                    flyVel.Velocity = Vector3.zero
+                end
+                flyGyro.CFrame = cam.CFrame
+            end)
+        end)
+
+        api:AddButton("Fly Speed +20 (Current: 60)", function()
+            flySpeed = (flySpeed >= 200) and 40 or (flySpeed + 20)
+        end)
+
+        local infJump = false
+        UserInputService.JumpRequest:Connect(function()
+            if infJump then
+                local hum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+                if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+            end
+        end)
+        api:AddToggle("Infinite Jump", false, function(on)
+            infJump = on
+        end)
+
+        local noclip = false
+        RunService.Stepped:Connect(function()
+            if noclip and LocalPlayer.Character then
+                for _, part in ipairs(LocalPlayer.Character:GetDescendants()) do
+                    if part:IsA("BasePart") and part.CanCollide then
+                        part.CanCollide = false
+                    end
+                end
+            end
+        end)
+        api:AddToggle("Noclip (Walk Through Walls)", false, function(on)
+            noclip = on
+        end)
+
+        local antiFling = false
+        RunService.Stepped:Connect(function()
+            if not antiFling then return end
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr ~= LocalPlayer and plr.Character then
+                    for _, part in ipairs(plr.Character:GetDescendants()) do
+                        if part:IsA("BasePart") then
+                            part.CanCollide = false
+                            part.AssemblyAngularVelocity = Vector3.zero
+                        end
+                    end
+                end
+            end
+        end)
+        api:AddToggle("Anti-Fling Protection", false, function(on)
+            antiFling = on
+        end)
+
+        local hitboxOn = false
+        local hitboxSize = 10
+        RunService.Heartbeat:Connect(function()
+            if not hitboxOn then return end
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr ~= LocalPlayer and plr.Character then
+                    local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+                    if hrp then
+                        hrp.Size = Vector3.new(hitboxSize, hitboxSize, hitboxSize)
+                        hrp.Transparency = 0.7
+                        hrp.CanCollide = false
+                    end
+                end
+            end
+        end)
+        api:AddToggle("Hitbox Expander (Size 10)", false, function(on)
+            hitboxOn = on
+            if not on then
+                for _, plr in ipairs(Players:GetPlayers()) do
+                    if plr ~= LocalPlayer and plr.Character then
+                        local hrp = plr.Character:FindFirstChild("HumanoidRootPart")
+                        if hrp then
+                            hrp.Size = Vector3.new(2, 2, 1)
+                            hrp.Transparency = 1
+                        end
+                    end
+                end
+            end
+        end)
+
+        local antiAfkConn
+        api:AddToggle("Anti-AFK (No Idle Kick)", true, function(on)
+            if on then
+                if not antiAfkConn then
+                    antiAfkConn = LocalPlayer.Idled:Connect(function()
+                        VirtualUser:CaptureController()
+                        VirtualUser:ClickButton2(Vector2.new())
+                    end)
+                end
+            else
+                if antiAfkConn then antiAfkConn:Disconnect() antiAfkConn = nil end
+            end
+        end)
+
+        api:AddButton("Boost FPS (Low Graphics)", function()
+            Lighting.GlobalShadows = false
+            Lighting.FogEnd = 9e9
+            for _, v in ipairs(Workspace:GetDescendants()) do
+                if v:IsA("BasePart") then
+                    v.Material = Enum.Material.SmoothPlastic
+                    v.CastShadow = false
+                elseif v:IsA("Decal") or v:IsA("Texture") then
+                    v.Transparency = 1
+                elseif v:IsA("ParticleEmitter") or v:IsA("Trail") then
+                    if not v:IsDescendantOf(Workspace:FindFirstChild("SuperRingV9_VisualFolder") or Workspace.Terrain) then
+                        v.Enabled = false
+                    end
+                end
+            end
+        end)
+    end
+})
+local Core = getgenv().YARHM_Core
+assert(Core and Core.Menu, "YARHM Core missing")
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local LocalPlayer = Players.LocalPlayer
+
+Core.Menu:RegisterModule({
+    Name = "Murder Mystery 2",
+    Build = function(api)
+        local mm2Esp = false
+        local autoGrabGun = false
+        local autoShootMur = false
+        local espObjects = {}
+
+        local function clearMm2Esp()
+            for _, obj in ipairs(espObjects) do
+                if obj and obj.Parent then obj:Destroy() end
+            end
+            table.clear(espObjects)
+        end
+
+        local function getRoleColor(plr)
+            local char = plr.Character
+            local bp = plr:FindFirstChild("Backpack")
+            local hasKnife = (char and char:FindFirstChild("Knife")) or (bp and bp:FindFirstChild("Knife"))
+            if hasKnife then return Color3.fromRGB(255, 50, 50) end
+            local hasGun = (char and char:FindFirstChild("Gun")) or (bp and bp:FindFirstChild("Gun"))
+            if hasGun then return Color3.fromRGB(50, 140, 255) end
+            return Color3.fromRGB(60, 230, 110)
+        end
+
+        api:AddToggle("Role ESP (Murderer / Sheriff / Innocent)", false, function(on)
+            mm2Esp = on
+            if not on then clearMm2Esp() end
+        end)
+
+        api:AddToggle("Auto Grab Dropped Gun", false, function(on)
+            autoGrabGun = on
+        end)
+
+        api:AddToggle("Auto Shoot Murderer (Ping Predicted)", false, function(on)
+            autoShootMur = on
+        end)
+
+        api:AddButton("Announce Roles in Chat", function()
+            local murName, sherName = "Unknown", "Unknown"
+            for _, plr in ipairs(Players:GetPlayers()) do
+                local char = plr.Character
+                local bp = plr:FindFirstChild("Backpack")
+                if (char and char:FindFirstChild("Knife")) or (bp and bp:FindFirstChild("Knife")) then
+                    murName = plr.Name
+                elseif (char and char:FindFirstChild("Gun")) or (bp and bp:FindFirstChild("Gun")) then
+                    sherName = plr.Name
+                end
+            end
+            local msg = "[YARHM] Murderer: " .. murName .. " | Sheriff: " .. sherName
+            local chatEvents = ReplicatedStorage:FindFirstChild("DefaultChatSystemChatEvents")
+            if chatEvents and chatEvents:FindFirstChild("SayMessageRequest") then
+                chatEvents.SayMessageRequest:FireServer(msg, "All")
+            end
+        end)
+
+        local espTick = 0
+        RunService.Heartbeat:Connect(function(dt)
+            espTick = espTick + dt
+            if mm2Esp and espTick >= 0.5 then
+                espTick = 0
+                clearMm2Esp()
+                for _, plr in ipairs(Players:GetPlayers()) do
+                    if plr ~= LocalPlayer and plr.Character then
+                        local hl = Instance.new("Highlight")
+                        hl.FillColor = getRoleColor(plr)
+                        hl.OutlineColor = Color3.new(1, 1, 1)
+                        hl.FillTransparency = 0.5
+                        hl.Parent = plr.Character
+                        table.insert(espObjects, hl)
+                    end
+                end
+                local gunDrop = Workspace:FindFirstChild("GunDrop", true)
+                if gunDrop and gunDrop:IsA("BasePart") then
+                    local hl = Instance.new("Highlight")
+                    hl.FillColor = Color3.fromRGB(255, 220, 0)
+                    hl.OutlineColor = Color3.new(1, 1, 1)
+                    hl.Parent = gunDrop
+                    table.insert(espObjects, hl)
+                end
+            end
+
+            if autoGrabGun then
+                local char = LocalPlayer.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                local gunDrop = Workspace:FindFirstChild("GunDrop", true)
+                if hrp and gunDrop and gunDrop:IsA("BasePart") then
+                    local oldPos = hrp.CFrame
+                    hrp.CFrame = gunDrop.CFrame
+                    task.wait(0.1)
+                    if hrp and hrp.Parent then hrp.CFrame = oldPos end
+                end
+            end
+
+            if autoShootMur then
+                local char = LocalPlayer.Character
+                local gun = char and char:FindFirstChild("Gun")
+                if gun then
+                    for _, plr in ipairs(Players:GetPlayers()) do
+                        if plr ~= LocalPlayer and plr.Character then
+                            local bp = plr:FindFirstChild("Backpack")
+                            if plr.Character:FindFirstChild("Knife") or (bp and bp:FindFirstChild("Knife")) then
+                                local mHrp = plr.Character:FindFirstChild("HumanoidRootPart")
+                                local remote = gun:FindFirstChild("KnifeLocal") and gun.KnifeLocal:FindFirstChild("CreateBeam")
+                                if mHrp and remote and remote:FindFirstChild("RemoteFunction") then
+                                    local predicted = mHrp.Position + (mHrp.AssemblyLinearVelocity * 0.14)
+                                    pcall(function()
+                                        remote.RemoteFunction:InvokeServer(1, predicted, "AH2")
+                                    end)
+                                end
+                            end
+                        end
+                    end
+                end
+            end
+        end)
+    end
+})
+
+Core.Menu:RegisterModule({
+    Name = "Flee the Facility",
+    Build = function(api)
+        local ftfEsp = false
+        local antiPcError = false
+        local ftfHighlights = {}
+
+        local function clearFtfEsp()
+            for _, h in ipairs(ftfHighlights) do
+                if h and h.Parent then h:Destroy() end
+            end
+            table.clear(ftfHighlights)
+        end
+
+        api:AddToggle("FTF ESP (Beast / Players / PCs / Pods / Exits)", false, function(on)
+            ftfEsp = on
+            if not on then clearFtfEsp() end
+        end)
+
+        api:AddToggle("Anti PC Hack Error (No Fail Alert)", false, function(on)
+            antiPcError = on
+        end)
+
+        api:AddButton("Unlock Third Person Camera", function()
+            LocalPlayer.CameraMode = Enum.CameraMode.Classic
+            LocalPlayer.CameraMaxZoomDistance = 128
+            LocalPlayer.CameraMinZoomDistance = 0.5
+        end)
+
+        local ftfTimer = 0
+        RunService.Heartbeat:Connect(function(dt)
+            if antiPcError then
+                local stats = LocalPlayer:FindFirstChild("TempPlayerStatsModule")
+                if stats and stats:FindFirstChild("ActionProgress") then
+                    local remote = ReplicatedStorage:FindFirstChild("RemoteEvent")
+                    if remote then
+                        pcall(function()
+                            remote:FireServer("SetPlayerMinigameResult", true)
+                        end)
+                    end
+                end
+            end
+
+            ftfTimer = ftfTimer + dt
+            if ftfEsp and ftfTimer >= 0.8 then
+                ftfTimer = 0
+                clearFtfEsp()
+                for _, plr in ipairs(Players:GetPlayers()) do
+                    if plr ~= LocalPlayer and plr.Character then
+                        local isBeast = plr.Character:FindFirstChild("BeastPowers") ~= nil
+                        local hl = Instance.new("Highlight")
+                        hl.FillColor = isBeast and Color3.fromRGB(255, 40, 40) or Color3.fromRGB(60, 220, 120)
+                        hl.FillTransparency = 0.55
+                        hl.Parent = plr.Character
+                        table.insert(ftfHighlights, hl)
+                    end
+                end
+                for _, obj in ipairs(Workspace:GetDescendants()) do
+                    if obj:IsA("Model") then
+                        if obj.Name == "ComputerTable" then
+                            local hl = Instance.new("Highlight")
+                            hl.FillColor = Color3.fromRGB(0, 200, 255)
+                            hl.FillTransparency = 0.65
+                            hl.Parent = obj
+                            table.insert(ftfHighlights, hl)
+                        elseif obj.Name == "FreezePod" then
+                            local hl = Instance.new("Highlight")
+                            hl.FillColor = Color3.fromRGB(160, 100, 255)
+                            hl.FillTransparency = 0.65
+                            hl.Parent = obj
+                            table.insert(ftfHighlights, hl)
+                        elseif obj.Name == "ExitDoor" then
+                            local hl = Instance.new("Highlight")
+                            hl.FillColor = Color3.fromRGB(255, 215, 0)
+                            hl.FillTransparency = 0.55
+                            hl.Parent = obj
+                            table.insert(ftfHighlights, hl)
+                        end
+                    end
+                end
+            end
+        end)
+    end
+})
+local Core = getgenv().YARHM_Core
+assert(Core and Core.Menu and Core.BuildUI, "YARHM Core missing")
+
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+local LocalPlayer = Players.LocalPlayer
+
+Core.Menu:RegisterModule({
+    Name = "Brookhaven RP",
+    Build = function(api)
+        local function getEquipRemote()
+            local rem = ReplicatedStorage:FindFirstChild("RE")
+            return rem and rem:FindFirstChild("1Too1l")
+        end
+
+        local items = {
+            "Parachute", "Cannon", "Chainsaw", "Skateboard",
+            "MoneyGun", "Laptop", "Flashlight", "Guitar"
+        }
+
+        for _, itemName in ipairs(items) do
+            api:AddButton("Equip Item: " .. itemName, function()
+                local r = getEquipRemote()
+                if r then
+                    pcall(function()
+                        r:InvokeServer("PickingTools", itemName)
+                    end)
+                end
+            end)
+        end
+
+        local locations = {
+            ["Secret Agency Base"] = CFrame.new(1312, 16, -245),
+            ["Hospital Roof"] = CFrame.new(-305, 65, 92),
+            ["Police Station Vault"] = CFrame.new(-118, 22, 185),
+            ["Mountain Peak"] = CFrame.new(-685, 245, -420)
+        }
+
+        for locName, cf in pairs(locations) do
+            api:AddButton("TP: " .. locName, function()
+                local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+                if hrp then hrp.CFrame = cf end
+            end)
+        end
+
+        api:AddButton("Copy Nearest Player Avatar", function()
+            local myHrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+            local myHum = LocalPlayer.Character and LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+            if not myHrp or not myHum then return end
+
+            local nearestPlr, minDist = nil, math.huge
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr ~= LocalPlayer and plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") then
+                    local d = (plr.Character.HumanoidRootPart.Position - myHrp.Position).Magnitude
+                    if d < minDist then
+                        minDist = d
+                        nearestPlr = plr
+                    end
+                end
+            end
+
+            if nearestPlr then
+                local ok, desc = pcall(function()
+                    return Players:GetHumanoidDescriptionFromUserId(nearestPlr.UserId)
+                end)
+                if ok and desc then
+                    pcall(function() myHum:ApplyDescription(desc) end)
+                end
+            end
+        end)
+
+        local musicIds = {
+            { Name = "Chill Lo-Fi Beat", Id = "1848354536" },
+            { Name = "Phonk Drift", Id = "1837879082" },
+            { Name = "Synthwave Night", Id = "1841647093" },
+            { Name = "Classic Piano", Id = "1838626747" }
+        }
+
+        for _, track in ipairs(musicIds) do
+            api:AddButton("Play Music: " .. track.Name, function()
+                local rem = ReplicatedStorage:FindFirstChild("RE")
+                local musicRem = rem and rem:FindFirstChild("1Gu1n")
+                if musicRem then
+                    pcall(function()
+                        musicRem:FireServer("PlayingMusic", track.Id)
+                    end)
+                end
+            end)
+        end
+
+        api:AddButton("Apply Sunset Aesthetic Shader", function()
+            Lighting.ClockTime = 17.5
+            Lighting.Brightness = 2.2
+            Lighting.OutdoorAmbient = Color3.fromRGB(165, 130, 120)
+        end)
+    end
+})
+
+Core.Menu:RegisterModule({
+    Name = "Forsaken",
+    Build = function(api)
+        local forsakenEsp = false
+        local infStamina = false
+        local espFolder = {}
+
+        local function clearForsakenEsp()
+            for _, h in ipairs(espFolder) do
+                if h and h.Parent then h:Destroy() end
+            end
+            table.clear(espFolder)
+        end
+
+        api:AddToggle("Forsaken ESP (Killers / Survivors / Generators / Medkits)", false, function(on)
+            forsakenEsp = on
+            if not on then clearForsakenEsp() end
+        end)
+
+        api:AddToggle("Infinite Stamina & Sprint Boost", false, function(on)
+            infStamina = on
+        end)
+
+        api:AddButton("Auto Complete Nearest Generator", function()
+            local hrp = LocalPlayer.Character and LocalPlayer.Character:FindFirstChild("HumanoidRootPart")
+            if not hrp then return end
+            local nearestGen, bestDist = nil, math.huge
+            for _, obj in ipairs(Workspace:GetDescendants()) do
+                if obj:IsA("Model") and obj.Name:lower():find("generator") and obj.PrimaryPart then
+                    local d = (obj.PrimaryPart.Position - hrp.Position).Magnitude
+                    if d < bestDist then
+                        bestDist = d
+                        nearestGen = obj
+                    end
+                end
+            end
+            if nearestGen then
+                for _, rem in ipairs(nearestGen:GetDescendants()) do
+                    if rem:IsA("RemoteEvent") then
+                        pcall(function() rem:FireServer(true) end)
+                    end
+                end
+            end
+        end)
+
+        local fTimer = 0
+        RunService.Heartbeat:Connect(function(dt)
+            if infStamina and LocalPlayer.Character then
+                local stam = LocalPlayer.Character:FindFirstChild("Stamina", true)
+                if stam and (stam:IsA("NumberValue") or stam:IsA("IntValue")) then
+                    stam.Value = 100
+                end
+                local hum = LocalPlayer.Character:FindFirstChildOfClass("Humanoid")
+                if hum and hum.WalkSpeed < 24 then
+                    hum.WalkSpeed = 24
+                end
+            end
+
+            fTimer = fTimer + dt
+            if forsakenEsp and fTimer >= 0.8 then
+                fTimer = 0
+                clearForsakenEsp()
+                for _, plr in ipairs(Players:GetPlayers()) do
+                    if plr ~= LocalPlayer and plr.Character then
+                        local isKiller = plr.Team and plr.Team.Name:lower():find("killer")
+                        local hl = Instance.new("Highlight")
+                        hl.FillColor = isKiller and Color3.fromRGB(255, 45, 45) or Color3.fromRGB(70, 225, 130)
+                        hl.FillTransparency = 0.55
+                        hl.Parent = plr.Character
+                        table.insert(espFolder, hl)
+                    end
+                end
+                for _, obj in ipairs(Workspace:GetDescendants()) do
+                    if obj:IsA("Model") then
+                        local n = obj.Name:lower()
+                        if n:find("generator") then
+                            local hl = Instance.new("Highlight")
+                            hl.FillColor = Color3.fromRGB(0, 210, 255)
+                            hl.FillTransparency = 0.65
+                            hl.Parent = obj
+                            table.insert(espFolder, hl)
+                        elseif n:find("medkit") then
+                            local hl = Instance.new("Highlight")
+                            hl.FillColor = Color3.fromRGB(255, 255, 90)
+                            hl.FillTransparency = 0.5
+                            hl.Parent = obj
+                            table.insert(espFolder, hl)
+                        end
+                    end
+                end
+            end
+        end)
+    end
+})
+
+Core.BuildUI()
+
